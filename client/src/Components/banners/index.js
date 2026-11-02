@@ -6,6 +6,7 @@ import { Navigation } from "swiper/modules";
 import "./style.css";
 import { MyContext } from "../../App";
 import { Link } from "react-router-dom";
+import { optimizeImg } from "../../utils/image";
 
 const Banners = (props) => {
   const context = useContext(MyContext);
@@ -52,7 +53,8 @@ const Banners = (props) => {
                           className="box"
                         >
                           <img
-                            src={item?.images[0]}
+                            src={optimizeImg(item?.images[0], 800)}
+                            loading="lazy" decoding="async"
                             className="w-100 transition"
                             alt="banner img"
                           />
@@ -63,7 +65,8 @@ const Banners = (props) => {
                           className="box"
                         >
                           <img
-                            src={item?.images[0]}
+                            src={optimizeImg(item?.images[0], 800)}
+                            loading="lazy" decoding="async"
                             className="w-100 transition"
                             alt="banner img"
                           />
@@ -89,7 +92,8 @@ const Banners = (props) => {
                           className="box"
                         >
                           <img
-                            src={item?.images[0]}
+                            src={optimizeImg(item?.images[0], 800)}
+                            loading="lazy" decoding="async"
                             className="w-100 transition"
                             alt="banner img"
                           />
@@ -100,7 +104,8 @@ const Banners = (props) => {
                           className="box"
                         >
                           <img
-                            src={item?.images[0]}
+                            src={optimizeImg(item?.images[0], 800)}
+                            loading="lazy" decoding="async"
                             className="w-100 transition"
                             alt="banner img"
                           />

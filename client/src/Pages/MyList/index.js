@@ -11,6 +11,7 @@ import { deleteData, editData, fetchDataFromApi } from "../../utils/api";
 import { IoBagCheckOutline } from "react-icons/io5";
 import { FaHome } from "react-icons/fa";
 import { useNavigate } from 'react-router-dom';
+import { optimizeImg } from "../../utils/image";
 
 const MyList = () => {
 
@@ -97,7 +98,7 @@ const MyList = () => {
                                                                         <Link to={`/product/${item?.productId}`}>
                                                                             <div className="d-flex align-items-center cartItemimgWrapper">
                                                                                 <div className="imgWrapper">
-                                                                                    <img src={item?.image}
+                                                                                    <img src={optimizeImg(item?.image, 150)} loading="lazy" decoding="async"
                                                                                         className="w-100" alt={item?.productTitle} />
                                                                                 </div>
 

@@ -2,7 +2,7 @@ import Rating from '@mui/material/Rating';
 import { TfiFullscreen } from "react-icons/tfi";
 import Button from '@mui/material/Button';
 import { IoMdHeartEmpty } from "react-icons/io";
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { MyContext } from '../../App';
 import { Link } from 'react-router-dom';
 
@@ -11,12 +11,13 @@ import Skeleton from '@mui/material/Skeleton';
 import { IoIosImages } from "react-icons/io";
 import { fetchDataFromApi, postData } from '../../utils/api';
 import { FaHeart } from "react-icons/fa";
+import { optimizeImg } from "../../utils/image";
 
 
 const ProductItem = (props) => {
 
     const [isHovered, setIsHovered] = useState(false);
-    const [isLoading, setIsLoading] = useState(true);
+    const [isLoading, setIsLoading] = useState(false);
     const [isAddedToMyList, setSsAddedToMyList] = useState(false);
 
     const context = useContext(MyContext);
@@ -68,13 +69,6 @@ const ProductItem = (props) => {
             }, 20);
         }
     }
-
-
-    useEffect(() => {
-        setTimeout(() => {
-            setIsLoading(false);
-        }, 500);
-    }, []);
 
 
     const addToMyList=(id)=>{
@@ -141,7 +135,7 @@ const ProductItem = (props) => {
                                         props.item?.images?.map((image, index) => {
                                             return (
                                                 <div className='slick-slide' key={index}>
-                                                    <img src={image} className="w-100" />
+                                                    <img src={optimizeImg(image, 400)} loading="lazy" decoding="async" className="w-100" />
                                                 </div>
                                             )
                                         })
@@ -160,7 +154,7 @@ const ProductItem = (props) => {
 
                                 :
 
-                                <img src={props.item?.images[0]} className="w-100" />
+                                <img src={optimizeImg(props.item?.images[0], 400)} loading="lazy" decoding="async" className="w-100" />
                         }
 
 

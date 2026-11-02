@@ -18,6 +18,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import homeBannerPlaceholder from "../../assets/images/homeBannerPlaceholder.jpg";
 import Banners from "../../Components/banners";
 import { Link } from "react-router-dom";
+import { optimizeImg } from "../../utils/image";
 
 const Home = () => {
   const [featuredProducts, setFeaturedProducts] = useState([]);
@@ -177,7 +178,8 @@ fetchDataFromApi(
                             className="box"
                           >
                             <img
-                              src={item?.images[0]}
+                              src={optimizeImg(item?.images[0], 600)}
+                              loading="lazy" decoding="async"
                               className="w-100 transition"
                               alt="banner img"
                             />
@@ -188,7 +190,8 @@ fetchDataFromApi(
                             className="box"
                           >
                             <img
-                              src={item?.images[0]}
+                              src={optimizeImg(item?.images[0], 600)}
+                              loading="lazy" decoding="async"
                               className="cursor w-100 transition"
                               alt="banner img"
                             />

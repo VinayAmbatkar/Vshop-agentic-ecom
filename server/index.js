@@ -5,6 +5,10 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 require('dotenv/config');
 
+// Node's built-in resolver fails the Atlas SRV lookup (querySrv ECONNREFUSED)
+// on some Windows setups, so use public DNS servers explicitly.
+require('dns').setServers(['8.8.8.8', '1.1.1.1']);
+
 
 app.use(cors());
 app.options('*', cors())
@@ -53,10 +57,7 @@ app.use(`/api/homeBottomBanners`, homeBottomBannerSchema);
 
 
 //Database
-mongoose.connect(process.env.CONNECTION_STRING, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true
-})
+mongoose.connect(process.env.CONNECTION_STRING)
     .then(() => {
         console.log('Database Connection is ready...');
         //Server

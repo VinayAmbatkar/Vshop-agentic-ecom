@@ -5,6 +5,7 @@ import 'swiper/css';
 import 'swiper/css/navigation';
 import { Navigation, Autoplay } from 'swiper/modules';
 import { MyContext } from "../../App";
+import { optimizeImg } from "../../utils/image";
 
 const HomeBanner = (props) => {
 
@@ -31,7 +32,7 @@ const HomeBanner = (props) => {
                             return (
                                 <SwiperSlide key={index}>
                                     <div className="item">
-                                        <img src={item?.images[0]} className="w-100" />
+                                        <img src={optimizeImg(item?.images[0], 1600)} decoding="async" className="w-100" />
                                     </div>
                                 </SwiperSlide>
                             )

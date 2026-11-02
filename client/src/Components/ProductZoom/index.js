@@ -6,6 +6,7 @@ import { Navigation } from 'swiper/modules';
 import InnerImageZoom from 'react-inner-image-zoom';
 import 'react-inner-image-zoom/lib/InnerImageZoom/styles.css';
 import { useRef, useState } from 'react';
+import { optimizeImg } from "../../utils/image";
 
 const ProductZoom = (props) => {
     const [slideIndex, setSlideIndex] = useState(0);
@@ -39,7 +40,7 @@ const ProductZoom = (props) => {
                                     <div className='item'>
                                         <InnerImageZoom
                                             zoomType="hover" zoomScale={1}
-                                            src={img} />
+                                            src={optimizeImg(img, 900)} zoomSrc={optimizeImg(img, 1800)} />
                                     </div>
                                 </SwiperSlide>
                             )
@@ -66,7 +67,7 @@ const ProductZoom = (props) => {
                     return (
                         <SwiperSlide>
                         <div className={`item ${slideIndex === index && 'item_active'}`} key={index}>
-                            <img src={img} className='w-100' onClick={() => goto(index)} />
+                            <img src={optimizeImg(img, 150)} loading="lazy" decoding="async" className='w-100' onClick={() => goto(index)} />
                         </div>
                     </SwiperSlide>
                     )

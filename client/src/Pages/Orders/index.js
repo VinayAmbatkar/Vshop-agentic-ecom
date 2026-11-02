@@ -6,6 +6,7 @@ import { MdClose } from "react-icons/md";
 import Button from '@mui/material/Button';
 import { useNavigate } from 'react-router-dom';
 import { MyContext } from "../../App";
+import { optimizeImg } from "../../utils/image";
 
 const Orders = () => {
 
@@ -154,7 +155,7 @@ const Orders = () => {
                                             </span></td>
                                             <td>
                                                 <div className='img'>
-                                                    <img src={item?.image} />
+                                                    <img src={optimizeImg(item?.image, 150)} loading="lazy" decoding="async" />
                                                 </div>
                                             </td>
                                             <td>{item?.quantity}</td>

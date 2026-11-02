@@ -16,6 +16,7 @@ import { MyContext } from '../../App';
 import { IoMdCloseCircle } from "react-icons/io";
 
 import { fetchDataFromApi } from '../../utils/api';
+import { optimizeImg } from "../../utils/image";
 
 
 const Sidebar = (props) => {
@@ -191,7 +192,8 @@ const Sidebar = (props) => {
                               className="box"
                             >
                               <img
-                                src={item?.images[0]}
+                                src={optimizeImg(item?.images[0], 600)}
+                                loading="lazy" decoding="async"
                                 className="w-100 transition"
                                 alt="banner img"
                               />
@@ -202,7 +204,8 @@ const Sidebar = (props) => {
                               className="box"
                             >
                               <img
-                                src={item?.images[0]}
+                                src={optimizeImg(item?.images[0], 600)}
+                                loading="lazy" decoding="async"
                                 className="cursor w-100 transition"
                                 alt="banner img"
                               />

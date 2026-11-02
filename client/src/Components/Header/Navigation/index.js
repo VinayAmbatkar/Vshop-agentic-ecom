@@ -8,6 +8,7 @@ import { MyContext } from "../../../App";
 import CountryDropdown from "../../CountryDropdown";
 import Logo from "../../../assets/images/logo.jpg";
 import { RiLogoutCircleRFill } from "react-icons/ri";
+import { optimizeImg } from "../../../utils/image";
 
 const Navigation = (props) => {
   const [isopenSidebarVal, setisopenSidebarVal] = useState(false);
@@ -67,7 +68,7 @@ const Navigation = (props) => {
                         <Link to={`/products/category/${item?._id}`}>
                           <Button>
                             <img
-                              src={item?.images[0]}
+                              src={optimizeImg(item?.images[0], 40)}
                               width="20"
                               className="mr-2"
                             />{" "}
@@ -139,7 +140,7 @@ const Navigation = (props) => {
                         >
                           <Button>
                             <img
-                              src={item?.images[0]}
+                              src={optimizeImg(item?.images[0], 40)}
                               width="20"
                               className="mr-2"
                             />{" "}
