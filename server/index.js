@@ -35,6 +35,7 @@ const searchRoutes = require('./routes/search.js');
 const bannersSchema = require('./routes/banners.js');
 const homeSideBannerSchema = require('./routes/homeSideBanner.js');
 const homeBottomBannerSchema = require('./routes/homeBottomBanner.js');
+const agentRoutes = require('./routes/agent.js');
 
 app.use("/api/user",userRoutes);
 app.use("/uploads",express.static("uploads"));
@@ -53,6 +54,7 @@ app.use(`/api/search`, searchRoutes);
 app.use(`/api/banners`, bannersSchema);
 app.use(`/api/homeSideBanners`, homeSideBannerSchema);
 app.use(`/api/homeBottomBanners`, homeBottomBannerSchema);
+app.use(`/api/agent`, agentRoutes);
 
 
 

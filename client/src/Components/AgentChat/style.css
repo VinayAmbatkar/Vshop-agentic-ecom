@@ -1,0 +1,297 @@
+/* ============ Vshop AI agent drawer ============ */
+:root {
+  --vs-g1: #4285f4;
+  --vs-g2: #9b72cb;
+  --vs-g3: #d96570;
+  --vs-grad: linear-gradient(90deg, var(--vs-g1), var(--vs-g2), var(--vs-g3), var(--vs-g2), var(--vs-g1));
+  --vs-ink: #1f1f1f;
+  --vs-muted: #5f6368;
+  --vs-surface: #ffffff;
+  --vs-soft: #f0f4f9;
+  --vs-line: rgba(31, 31, 31, 0.08);
+  --vs-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---------- Floating launcher ---------- */
+.vs-fab {
+  position: fixed; right: 24px; bottom: 24px; z-index: 40000;
+  border: 0; padding: 2px; border-radius: 999px; background: transparent; cursor: pointer;
+  transition: transform 0.35s var(--vs-ease), opacity 0.25s;
+}
+.vs-fab:hover { transform: translateY(-3px) scale(1.03); }
+.vs-fab.hide { opacity: 0; transform: scale(0.6); pointer-events: none; }
+.vs-fab::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: conic-gradient(from var(--vs-angle, 0deg), var(--vs-g1), var(--vs-g2), var(--vs-g3), var(--vs-g1));
+  animation: vs-rotate 4s linear infinite;
+}
+.vs-fab-glow {
+  position: absolute; inset: -6px; border-radius: inherit; z-index: -1; filter: blur(14px); opacity: 0.55;
+  background: conic-gradient(from var(--vs-angle, 0deg), var(--vs-g1), var(--vs-g2), var(--vs-g3), var(--vs-g1));
+  animation: vs-rotate 4s linear infinite, vs-breathe 3s ease-in-out infinite;
+}
+.vs-fab-inner {
+  position: relative; display: flex; align-items: center; gap: 8px;
+  background: #fff; border-radius: 999px; padding: 11px 18px 11px 14px;
+}
+.vs-fab-label { font-weight: 700; font-size: 14px; color: var(--vs-ink); white-space: nowrap; }
+
+@property --vs-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes vs-rotate { to { --vs-angle: 360deg; } }
+@keyframes vs-breathe { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.7; } }
+
+/* ---------- Backdrop + drawer ---------- */
+.vs-backdrop {
+  position: fixed; inset: 0; z-index: 49999; background: rgba(15, 18, 30, 0.28);
+  backdrop-filter: blur(2px); opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0.35s;
+}
+.vs-backdrop.open { opacity: 1; visibility: visible; }
+
+/* Side drawer that slides in from the right edge. */
+.vs-drawer {
+  position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: 50000;
+  width: min(440px, calc(100vw - 24px));
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--vs-surface); border-radius: 24px;
+  box-shadow: 0 24px 70px rgba(20, 20, 60, 0.25), 0 0 0 1px var(--vs-line);
+  transform: translateX(calc(100% + 24px));
+  visibility: hidden;
+  transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0.45s;
+}
+.vs-drawer.open {
+  transform: translateX(0);
+  visibility: visible;
+  transition: transform 0.55s var(--vs-ease), visibility 0s;
+}
+/* Header, content and input follow the panel in, slightly staggered. */
+.vs-drawer .vs-head, .vs-drawer .vs-scroll, .vs-drawer .vs-inputbar {
+  opacity: 0; transform: translateX(24px); transition: opacity 0.25s, transform 0.25s;
+}
+.vs-drawer.open .vs-head, .vs-drawer.open .vs-scroll, .vs-drawer.open .vs-inputbar {
+  opacity: 1; transform: none; transition: opacity 0.45s, transform 0.55s var(--vs-ease);
+}
+.vs-drawer.open .vs-head { transition-delay: 0.12s; }
+.vs-drawer.open .vs-scroll { transition-delay: 0.2s; }
+.vs-drawer.open .vs-inputbar { transition-delay: 0.28s; }
+body.vs-agent-open { overflow: hidden; }
+
+/* Soft gradient bloom that grows from the bottom and breathes while the agent works. */
+.vs-bloom {
+  position: absolute; left: -20%; right: -20%; bottom: -55%; height: 80%; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(40% 50% at 25% 50%, rgba(66, 133, 244, 0.28), transparent 70%),
+    radial-gradient(40% 50% at 55% 55%, rgba(155, 114, 203, 0.28), transparent 70%),
+    radial-gradient(40% 50% at 80% 45%, rgba(217, 101, 112, 0.24), transparent 70%);
+  filter: blur(30px); transform: scale(0.4); opacity: 0;
+  transition: transform 1.1s var(--vs-ease), opacity 0.9s;
+}
+.vs-drawer.open .vs-bloom { transform: scale(1); opacity: 0.8; transition-delay: 0.15s; }
+.vs-drawer.busy .vs-bloom { animation: vs-grow 2.2s ease-in-out infinite; }
+@keyframes vs-grow {
+  0%, 100% { transform: scale(1) translateY(0); opacity: 0.75; }
+  50% { transform: scale(1.25) translateY(-10%); opacity: 1; }
+}
+
+/* ---------- Header ---------- */
+.vs-head {
+  position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 16px 12px 20px; border-bottom: 1px solid var(--vs-line);
+  background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(8px);
+}
+.vs-head-title { display: flex; align-items: center; gap: 10px; }
+.vs-head-title h4 { margin: 0; font-size: 16px; font-weight: 800; color: var(--vs-ink); }
+.vs-head-title span { font-size: 12px; color: var(--vs-muted); }
+.vs-head-actions { display: flex; gap: 4px; }
+.vs-head-actions button {
+  width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; color: var(--vs-muted);
+  display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; transition: background 0.2s;
+}
+.vs-head-actions button:hover { background: var(--vs-soft); color: var(--vs-ink); }
+.vs-head-actions button svg { color: inherit !important; }
+
+/* ---------- Sparkle ---------- */
+.vs-sparkle { flex-shrink: 0; overflow: visible; }
+.vs-sparkle .vs-bag { transform-box: fill-box; transform-origin: 50% 100%; }
+.vs-sparkle .vs-eyes { transform-box: fill-box; transform-origin: center; }
+/* "Thinking": the bag hops and the eyes blink (class name kept for existing usages). */
+.vs-sparkle.spin .vs-bag { animation: vs-hop 1s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
+.vs-sparkle.spin .vs-eyes { animation: vs-eyeblink 2s ease-in-out infinite; }
+.vs-sparkle.pulse { animation: vs-pulse 1.2s ease-in-out infinite; }
+@keyframes vs-hop {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  15% { transform: translateY(0) scale(1.08, 0.9); }
+  45% { transform: translateY(-14%) scale(0.95, 1.06); }
+  75% { transform: translateY(0) scale(1.05, 0.95); }
+}
+@keyframes vs-eyeblink { 0%, 42%, 50%, 100% { transform: scaleY(1); } 46% { transform: scaleY(0.1); } }
+@keyframes vs-pulse { 50% { filter: drop-shadow(0 0 6px rgba(196, 95, 180, 0.7)); } }
+/* Kept for the hover effect on product-card AI buttons. */
+@keyframes vs-spin { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-10deg); } 75% { transform: rotate(10deg); } }
+
+/* ---------- Scroll area ---------- */
+.vs-scroll { position: relative; z-index: 1; flex: 1; overflow-y: auto; overflow-x: hidden; padding: 20px 18px 8px; scroll-behavior: smooth; }
+.vs-scroll::-webkit-scrollbar { width: 6px !important; }
+
+/* Welcome */
+.vs-welcome { padding: 24px 4px 8px; }
+.vs-hello { font-size: 34px; line-height: 1.15; font-weight: 800; margin: 0 0 6px; letter-spacing: -0.02em; }
+.vs-hello span {
+  background: var(--vs-grad); background-size: 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: vs-gradtext 6s linear infinite, vs-rise 0.8s var(--vs-ease) both 0.25s;
+  display: inline-block;
+}
+.vs-sub { font-size: 22px; font-weight: 600; color: #c4c7c5; margin: 0 0 26px; animation: vs-rise 0.8s var(--vs-ease) both 0.35s; }
+@keyframes vs-gradtext { to { background-position: 300% 0; } }
+@keyframes vs-rise { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+
+.vs-suggest { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vs-suggest button {
+  text-align: left; border: 0; background: var(--vs-soft); border-radius: 16px; padding: 14px;
+  min-height: 96px; font-size: 13.5px; font-weight: 600; color: var(--vs-ink); cursor: pointer;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+  transition: background 0.2s, transform 0.2s; animation: vs-rise 0.6s var(--vs-ease) both;
+  text-transform: none !important;
+}
+.vs-suggest button:hover { background: #e4e9f2; transform: translateY(-2px); }
+.vs-suggest .ico { font-size: 20px; }
+.vs-tourlink {
+  display: block; margin: 18px auto 0; border: 0; background: none; cursor: pointer; padding: 4px 8px;
+  font-size: 13px; font-weight: 500; color: var(--vs-muted); animation: vs-rise 0.6s var(--vs-ease) both 0.7s;
+  text-transform: none !important;
+}
+.vs-tourlink:hover { color: var(--vs-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Thread */
+.vs-thread { display: flex; flex-direction: column; gap: 18px; padding-bottom: 8px; }
+.vs-msg { display: flex; gap: 10px; animation: vs-rise 0.45s var(--vs-ease) both; }
+.vs-msg.user { justify-content: flex-end; }
+.vs-bubble {
+  max-width: 82%; background: var(--vs-soft); color: var(--vs-ink); padding: 10px 16px;
+  border-radius: 20px 20px 6px 20px; font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+}
+.vs-avatar { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+.vs-msg-body { flex: 1; min-width: 0; }
+.vs-text { font-size: 14.5px; line-height: 1.65; color: var(--vs-ink); white-space: pre-wrap; word-break: break-word; padding-top: 4px; }
+.vs-text.error { color: #b3261e; }
+.vs-caret {
+  display: inline-block; width: 8px; height: 8px; margin-left: 4px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--vs-g1), var(--vs-g3)); vertical-align: middle;
+  animation: vs-blink 0.8s ease-in-out infinite;
+}
+@keyframes vs-blink { 50% { opacity: 0.2; transform: scale(0.7); } }
+
+/* Thinking shimmer */
+.vs-thinking { display: flex; flex-direction: column; gap: 9px; padding-top: 7px; }
+.vs-shimmer {
+  height: 12px; border-radius: 8px;
+  background: linear-gradient(90deg, #e8eefb 0%, #c7d6f7 20%, #e5d9f3 40%, #f3d9dd 60%, #e8eefb 80%);
+  background-size: 300% 100%; animation: vs-shimmer 1.6s linear infinite;
+}
+@keyframes vs-shimmer { from { background-position: 100% 0; } to { background-position: -200% 0; } }
+
+/* Agent action chips */
+.vs-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.vs-action {
+  display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; font-size: 13px;
+  padding: 7px 12px; border-radius: 12px; animation: vs-rise 0.4s var(--vs-ease) both;
+}
+.vs-action svg { font-size: 16px; flex-shrink: 0; }
+.vs-action.added_to_cart { background: #e6f4ea; color: #137333; }
+.vs-action.removed_from_cart { background: #fce8e6; color: #a50e0e; }
+.vs-action.added_to_cart svg { color: #137333 !important; }
+.vs-action.removed_from_cart svg { color: #a50e0e !important; }
+
+/* ---------- Agentic product cards ---------- */
+.vs-cards {
+  display: flex; gap: 10px; overflow-x: auto; margin: 12px -18px 0 -40px; padding: 4px 18px 10px 40px;
+  scroll-snap-type: x mandatory;
+}
+.vs-cards::-webkit-scrollbar { height: 4px !important; }
+.vs-pcard {
+  flex: 0 0 168px; scroll-snap-align: start; background: #fff; border-radius: 16px; overflow: hidden;
+  border: 1px solid var(--vs-line); display: flex; flex-direction: column;
+  transition: transform 0.25s var(--vs-ease), box-shadow 0.25s;
+  animation: vs-cardin 0.5s var(--vs-ease) both;
+}
+.vs-pcard:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(30, 30, 80, 0.12); }
+@keyframes vs-cardin { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
+
+.vs-pcard-img { position: relative; display: block; height: 128px; background: #f6f7fb; overflow: hidden; }
+.vs-pcard-img img { width: 100%; height: 100%; object-fit: contain; padding: 8px; transition: transform 0.4s; }
+.vs-pcard:hover .vs-pcard-img img { transform: scale(1.06); }
+.vs-pcard:nth-child(4n+1) .vs-pcard-img { background: #f6e4d3; }
+.vs-pcard:nth-child(4n+2) .vs-pcard-img { background: #e6e1ea; }
+.vs-pcard:nth-child(4n+3) .vs-pcard-img { background: #e1ecdb; }
+.vs-pcard:nth-child(4n+4) .vs-pcard-img { background: #fbe4f6; }
+.vs-pcard-badge {
+  position: absolute; top: 8px; left: 8px; z-index: 1; font-size: 11px; font-weight: 800; color: #fff;
+  background: linear-gradient(135deg, #ed174a, #ff6a3d); padding: 3px 8px; border-radius: 999px;
+}
+.vs-pcard-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+.vs-pcard-brand { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--vs-muted); font-weight: 700; }
+.vs-pcard-name {
+  font-size: 13px; font-weight: 700; color: var(--vs-ink); line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 35px;
+}
+.vs-pcard-name:hover { color: #6d4aae; }
+.vs-pcard .MuiRating-root { font-size: 15px; }
+.vs-pcard-price { display: flex; align-items: baseline; gap: 6px; margin: 2px 0 8px; }
+.vs-pcard-price .now { font-weight: 800; font-size: 15px; color: var(--vs-ink); }
+.vs-pcard-price .was { font-size: 12px; color: #9aa0a6; text-decoration: line-through; }
+.vs-pcard-btn {
+  margin-top: auto; border: 0; border-radius: 999px; padding: 8px 10px; font-size: 12.5px; font-weight: 700;
+  color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: #111114; transition: filter 0.2s, transform 0.15s;
+  text-transform: none !important;
+}
+.vs-pcard-btn:hover { filter: brightness(1.35); color: #fff; }
+.vs-pcard-btn:active { transform: scale(0.97); }
+.vs-pcard-btn:disabled { background: #e8eaed; color: #80868b; cursor: default; }
+.vs-pcard-btn.done { background: #e6f4ea; color: #137333; }
+.vs-pcard-btn.done svg { color: #137333 !important; }
+
+/* ---------- Input ---------- */
+.vs-inputbar { position: relative; z-index: 1; padding: 8px 14px 12px; }
+.vs-input {
+  position: relative; display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 18px;
+  background: var(--vs-soft); border-radius: 28px; transition: background 0.2s, box-shadow 0.3s;
+}
+.vs-input::before {
+  content: ""; position: absolute; inset: -2px; border-radius: inherit; padding: 2px; opacity: 0;
+  background: conic-gradient(from var(--vs-angle, 0deg), var(--vs-g1), var(--vs-g2), var(--vs-g3), var(--vs-g1));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  transition: opacity 0.3s; animation: vs-rotate 3s linear infinite; pointer-events: none;
+}
+.vs-input:focus-within { background: #fff; box-shadow: 0 6px 24px rgba(66, 133, 244, 0.15); }
+.vs-input:focus-within::before { opacity: 1; }
+.vs-input input {
+  flex: 1; border: 0; outline: none; background: transparent; font-size: 14.5px; color: var(--vs-ink); height: 40px; min-width: 0;
+}
+.vs-input button {
+  width: 40px; height: 40px; border-radius: 50%; border: 0; flex-shrink: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; font-size: 20px;
+  background: linear-gradient(135deg, var(--vs-g1), var(--vs-g2)); color: #fff;
+  transform: scale(1); transition: transform 0.25s var(--vs-ease), opacity 0.2s, filter 0.2s;
+}
+.vs-input button:disabled { opacity: 0.35; transform: scale(0.85); cursor: default; filter: grayscale(1); }
+.vs-disclaimer { text-align: center; font-size: 11px; color: var(--vs-muted); margin: 8px 0 0; }
+
+/* ---------- Mobile ---------- */
+@media (max-width: 991px) {
+  .vs-fab { bottom: 84px; right: 14px; }
+  .vs-fab-label { display: none; }
+  .vs-fab-inner { padding: 12px; }
+}
+@media (max-width: 575px) {
+  .vs-drawer { top: 0; right: 0; bottom: 0; width: 100vw; border-radius: 0; }
+  .vs-hello { font-size: 28px; }
+  .vs-sub { font-size: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vs-drawer, .vs-drawer.open, .vs-drawer .vs-head, .vs-drawer .vs-scroll, .vs-drawer .vs-inputbar { transition: none; }
+  .vs-fab::before, .vs-fab-glow, .vs-input::before, .vs-hello span, .vs-shimmer, .vs-sparkle.spin .vs-bag,
+  .vs-sparkle.spin .vs-eyes, .vs-sparkle.pulse, .vs-drawer.busy .vs-bloom { animation: none; }
+}

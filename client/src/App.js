@@ -1,6 +1,7 @@
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./App.css";
 import "./responsive.css";
+import "./theme.css";
 import { BrowserRouter, Route, Router, Routes, json } from "react-router-dom";
 import Home from "./Pages/Home";
 import Listing from "./Pages/Listing";
@@ -18,6 +19,8 @@ import Checkout from "./Pages/Checkout";
 import Orders from "./Pages/Orders";
 import MyAccount from "./Pages/MyAccount";
 import SearchPage from "./Pages/Search";
+import AgentChat from "./Components/AgentChat";
+import AgentTour from "./Components/AgentTour";
 
 import { fetchDataFromApi, postData } from "./utils/api";
 import Snackbar from "@mui/material/Snackbar";
@@ -44,6 +47,15 @@ function App() {
   const [enableFilterTab, setEnableFilterTab] = useState(false);
   const [isOpenFilters, setIsOpenFilters] = useState(false);
   const [isBottomShow, setIsBottomShow] = useState(true);
+  const [isAgentOpen, setIsAgentOpen] = useState(false);
+  const [agentPrompt, setAgentPrompt] = useState("");
+  const [isTourOpen, setIsTourOpen] = useState(false);
+
+  // Opens the AI drawer, optionally sending a prompt straight away.
+  const askAgent = (prompt) => {
+    setAgentPrompt(prompt || "");
+    setIsAgentOpen(true);
+  };
 
   const [alertBox, setAlertBox] = useState({
     msg: "",
@@ -232,7 +244,14 @@ fetchDataFromApi("/api/category").then((res) => {
     setIsOpenFilters,
     isOpenFilters,
     setIsBottomShow,
-    isBottomShow
+    isBottomShow,
+    isAgentOpen,
+    setIsAgentOpen,
+    agentPrompt,
+    setAgentPrompt,
+    askAgent,
+    isTourOpen,
+    setIsTourOpen,
   };
 
   return (
@@ -286,6 +305,9 @@ fetchDataFromApi("/api/category").then((res) => {
         {isHeaderFooterShow === true && <Footer />}
 
         {isOpenProductModal === true && <ProductModal data={productData} />}
+
+        {isHeaderFooterShow === true && <AgentChat />}
+        <AgentTour />
       </MyContext.Provider>
     </BrowserRouter>
   );

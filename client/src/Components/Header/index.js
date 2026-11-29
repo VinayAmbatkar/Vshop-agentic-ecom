@@ -28,6 +28,7 @@ import { IoMdHeartEmpty } from "react-icons/io";
 import { FaRegUser } from "react-icons/fa6";
 import { CiFilter } from "react-icons/ci";
 import { IoBagCheckOutline } from "react-icons/io5";
+import { Sparkle } from "../AgentChat";
 
 
 const Header = () => {
@@ -122,8 +123,14 @@ const Header = () => {
           <div className="top-strip bg-blue">
             <div className="container">
               <p className="mb-0 mt-0 text-center">
-                Due to the <b>COVID 19</b> epidemic, orders may be processed
-                with a slight delay
+                <b>New:</b> Vshop AI finds products and fills your cart for you.{" "}
+                <button
+                  type="button"
+                  className="topStripLink"
+                  onClick={() => context.setIsTourOpen(true)}
+                >
+                  Take the tour →
+                </button>
               </p>
             </div>
           </div>
@@ -174,6 +181,15 @@ const Header = () => {
                   </div>
 
                   <div className="part3 d-flex align-items-center ml-auto">
+                    {context.windowWidth > 1100 && (
+                      <button
+                        type="button"
+                        className="tourBtn"
+                        onClick={() => context.setIsTourOpen(true)}
+                      >
+                        <Sparkle size={16} /> Tour
+                      </button>
+                    )}
                     {context.isLogin !== true && context.windowWidth > 992 && (
                       <Link to="/signIn">
                         <Button className="btn-blue btn-round mr-3">

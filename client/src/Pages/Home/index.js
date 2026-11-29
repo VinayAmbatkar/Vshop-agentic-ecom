@@ -16,8 +16,7 @@ import Tab from "@mui/material/Tab";
 import CircularProgress from "@mui/material/CircularProgress";
 
 import homeBannerPlaceholder from "../../assets/images/homeBannerPlaceholder.jpg";
-import Banners from "../../Components/banners";
-import { Link } from "react-router-dom";
+import Banners from "../../Components/banners";import { Link } from "react-router-dom";
 import { optimizeImg } from "../../utils/image";
 
 const Home = () => {

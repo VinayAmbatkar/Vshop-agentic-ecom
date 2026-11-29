@@ -10,6 +10,7 @@
   "author": "Rinku Verma",
   "license": "ISC",
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "bcrypt": "^5.1.1",
     "body-parser": "^1.20.2",
     "cloudinary": "^2.2.0",

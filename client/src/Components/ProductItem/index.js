@@ -12,6 +12,7 @@ import { IoIosImages } from "react-icons/io";
 import { fetchDataFromApi, postData } from '../../utils/api';
 import { FaHeart } from "react-icons/fa";
 import { optimizeImg } from "../../utils/image";
+import { Sparkle } from "../AgentChat";
 
 
 const ProductItem = (props) => {
@@ -165,6 +166,10 @@ const ProductItem = (props) => {
                     <span className="badge badge-primary">{props.item?.discount}%</span>
                     <div className="actions">
                         <Button onClick={() => viewProductDetails(props?.itemView === 'recentlyView' ? props.item?.prodId : props.item?.id)}><TfiFullscreen /></Button>
+
+                        <Button className="askAiBtn" title="Ask Vshop AI" onClick={() => context.askAgent(`Tell me about "${props?.item?.name}" and suggest a few similar alternatives`)}>
+                            <Sparkle size={18} />
+                        </Button>
                         
                         <Button className={isAddedToMyList===true && 'active'} onClick={()=>addToMyList(props?.itemView === 'recentlyView' ? props.item?.prodId : props.item?.id)}>
                         {
