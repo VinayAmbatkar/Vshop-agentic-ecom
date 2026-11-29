@@ -138,26 +138,32 @@ The agent runs on your own server, in a tool-use loop with **Claude Opus 5.5**. 
 
 ```mermaid
 sequenceDiagram
-    autonumber
     participant S as Shopper
-    participant C as Chat drawer (React)
-    participant A as /api/agent/chat
-    participant L as Claude Opus 5.5
+    participant C as Chat drawer
+    participant A as Agent API
+    participant L as Claude
     participant DB as MongoDB
-
-    S->>C: "Add the best rated headphones to my cart"
-    C->>A: message + recent history + userId
-    loop until Claude replies (max 6 rounds)
-        A->>L: conversation + tool definitions
-        L-->>A: tool call, e.g. search_products
-        A->>DB: run the tool
-        DB-->>A: products / cart
-        A-->>L: tool result
+    S->>C: Add the best rated headphones to my cart
+    C->>A: Message, history and user id
+    loop Until Claude has an answer
+        A->>L: Conversation and tool list
+        L-->>A: Tool call such as search_products
+        A->>DB: Run the tool
+        DB-->>A: Products or cart data
+        A-->>L: Tool result
     end
-    L-->>A: short friendly reply
-    A-->>C: reply + product cards + actions
-    C->>S: typed-out reply, cards, "Added to cart" chip
+    L-->>A: Short friendly reply
+    A-->>C: Reply, product cards and actions
+    C->>S: Typed reply, cards and Added to cart chip
 ```
+
+**Step by step**
+
+1. The shopper types a request in the chat drawer.
+2. The drawer sends the message, recent history and user id to `POST /api/agent/chat`.
+3. Claude picks a tool (for example `search_products` or `add_to_cart`), the server runs it against MongoDB and returns the result. This repeats up to 6 rounds.
+4. Claude writes a short reply, and the server returns it with the product cards and any cart actions.
+5. The drawer types out the reply, shows the cards and confirms actions like *Added to cart*.
 
 ### Tools the agent can use
 
