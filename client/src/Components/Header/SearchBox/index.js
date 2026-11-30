@@ -1,7 +1,7 @@
 import Button from '@mui/material/Button';
 import { IoIosSearch } from "react-icons/io";
 import { fetchDataFromApi } from '../../../utils/api';
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useState } from 'react';
 import { MyContext } from '../../../App';
 
 import { useNavigate } from 'react-router-dom';
@@ -16,37 +16,40 @@ const SearchBox = (props) => {
 
     const history = useNavigate();
 
-    const onChangeValue = (e) => {
-        setSearchFields(e.target.value);
-    }
-
-
-    const searchProducts = () => {
-        if(searchFields!==""){
-            setIsLoading(true);
-            fetchDataFromApi(`/api/search?q=${searchFields}`).then((res) => {
-                context.setSearchData(res);
-                setTimeout(() => {
-                    setIsLoading(false);
-                }, 2000);
-                props.closeSearch();
-                history("/search");
-            })
-        }
-   
+    // AI search: understands meaning ("warm jacket for winter") and phrases
+    // like "under 2000" or "best rated". See server/routes/search.js.
+    const searchProducts = (e) => {
+        e?.preventDefault();
+        const q = searchFields.trim();
+        if (!q || isLoading) return;
+        setIsLoading(true);
+        fetchDataFromApi(`/api/search/ai?q=${encodeURIComponent(q)}`).then((res) => {
+            setIsLoading(false);
+            context.setSearchData(
+                res && Array.isArray(res.products)
+                    ? res
+                    : { query: q, products: [], summary: "Search is unavailable right now. Please try again.", error: true }
+            );
+            props.closeSearch && props.closeSearch();
+            history("/search");
+        })
     }
 
     return (
-        <div className='headerSearch ml-3 mr-3'>
-            <input type='text' placeholder='Search for products...' onChange={onChangeValue} />
-            <Button onClick={searchProducts}>
+        <form className='headerSearch ml-3 mr-3' onSubmit={searchProducts}>
+            <input
+                type='text'
+                placeholder='Search products, or describe what you need…'
+                value={searchFields}
+                onChange={(e) => setSearchFields(e.target.value)}
+                maxLength={300}
+            />
+            <Button type="submit" aria-label="Search">
                 {
                     isLoading === true ? <CircularProgress /> : <IoIosSearch />
                 }
-
-
             </Button>
-        </div>
+        </form>
     )
 }
 

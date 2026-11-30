@@ -18,7 +18,7 @@ import { initializeApp } from "firebase/app";
 import { getAuth, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
 import { firebaseApp } from "../../firebase";
 
-const auth = getAuth(firebaseApp);
+const auth = firebaseApp ? getAuth(firebaseApp) : null;
 const googleProvider = new GoogleAuthProvider();
 
 const Login = () => {
@@ -133,6 +133,10 @@ const Login = () => {
   };
 
   const signInWithGoogle = () => {
+    if (!auth) {
+      context.setAlertBox({ open: true, error: true, msg: "Google sign-in is not set up. Add the REACT_APP_FIREBASE_* values to admin/.env." });
+      return;
+    }
     signInWithPopup(auth, googleProvider)
       .then((result) => {
         const credential = GoogleAuthProvider.credentialFromResult(result);

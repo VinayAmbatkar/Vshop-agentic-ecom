@@ -1,15 +1,18 @@
 import axios from "axios";
 
 
-const token=localStorage.getItem("token");
+// Read the token on every request: reading it once at import time sent a stale
+// (empty) token for the rest of the session after the shopper signed in.
+const authHeaders = () => ({
+    'Authorization': `Bearer ${localStorage.getItem("token")}`,
+    'Content-Type': 'application/json',
+});
 
-const params={
-    headers: {
-        'Authorization': `Bearer ${token}`, // Include your API key in the Authorization header
-        'Content-Type': 'application/json', // Adjust the content type as needed
-      },
-
-} 
+const params = {
+    get headers() {
+        return authHeaders();
+    },
+};
 
 export const fetchDataFromApi = async (url) => {
     try {
@@ -28,10 +31,7 @@ export const postData = async (url, formData) => {
     try {
         const response = await fetch(process.env.REACT_APP_API_URL + url, {
             method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${token}`, // Include your API key in the Authorization header
-                'Content-Type': 'application/json', // Adjust the content type as needed
-              },
+            headers: authHeaders(),
            
             body: JSON.stringify(formData)
         });

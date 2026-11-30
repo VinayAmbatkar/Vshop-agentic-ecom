@@ -235,9 +235,10 @@ const AgentTour = () => {
   if (!mounted) return null;
 
   const last = index === STEPS.length - 1;
+  // Drops the example into the chat input without sending it.
   const tryIt = () => {
     context.setIsTourOpen(false);
-    setTimeout(() => context.askAgent(step.prompt), 250);
+    setTimeout(() => context.draftAgent(step.prompt), 250);
   };
 
   return (
@@ -273,14 +274,20 @@ const AgentTour = () => {
             <p>{step.text}</p>
           </div>
 
+          {/* "Try it now" only appears once the shopper has seen every step. */}
           <div className="tm-buttons">
-            <button className="tm-primary" onClick={tryIt}>
-              <Sparkle size={16} /> Try it now
-            </button>
             {last ? (
-              <button className="tm-secondary" onClick={close}>Maybe later</button>
+              <>
+                <button className="tm-primary" onClick={tryIt}>
+                  <Sparkle size={16} /> Try it now
+                </button>
+                <button className="tm-secondary" onClick={close}>Maybe later</button>
+              </>
             ) : (
-              <button className="tm-secondary" onClick={() => setIndex(index + 1)}>Next</button>
+              <>
+                <button className="tm-primary" onClick={() => setIndex(index + 1)}>Next</button>
+                <button className="tm-secondary" onClick={close}>Skip tour</button>
+              </>
             )}
           </div>
         </div>

@@ -16,6 +16,7 @@ import { fetchDataFromApi } from "../../utils/api";
 import CircularProgress from '@mui/material/CircularProgress';
 import { FaFilter } from "react-icons/fa";
 import { MyContext } from "../../App";
+import { Sparkle } from "../../Components/AgentChat";
 
 const SearchPage = () => {
 
@@ -36,15 +37,14 @@ const SearchPage = () => {
     };
 
 
+    // searchData is the AI search response: { query, products, summary, filters, mode }.
+    const search = Array.isArray(context.searchData) ? { products: context.searchData } : (context.searchData || {});
+
     useEffect(() => {
         window.scrollTo(0, 0);
-        setisLoading(true);
-        setTimeout(() => {
-            setProductData(context.searchData)
-            setisLoading(false);
-        }, 3000);
-        
-    context.setEnableFilterTab(false);
+        setProductData(search.products || []);
+        context.setEnableFilterTab(false);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [context.searchData]);
 
 
@@ -95,6 +95,24 @@ const SearchPage = () => {
 
                         <div className="content_right">
 
+                            {search.query && (
+                                <div className="aiSearchStrip mb-3">
+                                    <Sparkle size={22} />
+                                    <div className="aiSearchStrip-text">
+                                        <span className="aiSearchStrip-label">{search.mode === "hybrid" ? "AI search" : "Search"}</span>
+                                        <span>{search.summary}</span>
+                                    </div>
+                                    {productData?.length > 0 && (
+                                        <Button
+                                            className="aiSearchStrip-btn"
+                                            onClick={() => context.askAgent(`I searched for "${search.query}". Help me choose the best option from these results.`, null)}
+                                        >
+                                            Help me choose
+                                        </Button>
+                                    )}
+                                </div>
+                            )}
+
                             <div className="showBy mt-0 mb-3 d-flex align-items-center">
                                 <div className="d-flex align-items-center btnWrapper">
                                     <Button className={productView === 'one' && 'act'} onClick={() => setProductView('one')}><IoIosMenu />
@@ -137,6 +155,16 @@ const SearchPage = () => {
                                         :
 
                                         <>
+                                            {
+                                                productData?.length === 0 && search.query && (
+                                                    <div className="aiSearchEmpty">
+                                                        <p>No products matched <b>"{search.query}"</b>.</p>
+                                                        <Button onClick={() => context.askAgent(`I'm looking for: ${search.query}. What do you have that's close?`, null)}>
+                                                            <Sparkle size={18} /> Ask Vshop AI to find something close
+                                                        </Button>
+                                                    </div>
+                                                )
+                                            }
                                             {
                                                 productData?.length !== 0 && productData?.map((item, index) => {
                                                     return (

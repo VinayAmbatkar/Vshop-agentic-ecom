@@ -55,7 +55,9 @@ Vshop AI is a shopping agent that lives in a chat drawer on every page. Shoppers
 - **Friendly mark**: a shopping bag with a face, which hops and blinks while the agent is working.
 
 > [!NOTE]
-> Without an `ANTHROPIC_API_KEY` the chat still works in **basic mode**, a keyword search over the catalogue. Add a key to unlock the full agent.
+> **Free models supported:** set `LLM_PROVIDER=groq` (or `gemini`, `nvidia`, `openrouter`) and a free `LLM_API_KEY` instead of an Anthropic key. See [`server/.env.example`](server/.env.example) for where to get each key.
+>
+> Without any model key the chat still works in **basic mode**: it answers straight from the RAG retriever (semantic search, similar products, deal checks) without Claude writing the reply. Add a key to unlock the full agent.
 
 <br />
 
@@ -85,7 +87,7 @@ Vshop AI is a shopping agent that lives in a chat drawer on every page. Shoppers
 - **Node.js 20+**
 - A **MongoDB** database (local or Atlas)
 - A **Cloudinary** account for product images
-- An **Anthropic API key** for Vshop AI (optional; see basic mode above)
+- A free **Groq / Gemini / NVIDIA** API key, or an **Anthropic** key, for Vshop AI (optional; see basic mode above)
 
 ### 1. Install
 
@@ -110,8 +112,11 @@ cloudinary_Config_Cloud_Name=<cloud-name>
 cloudinary_Config_api_key=<api-key>
 cloudinary_Config_api_secret=<api-secret>
 
-# Vshop AI (leave out to run the chat in basic keyword mode)
-ANTHROPIC_API_KEY=<your-anthropic-api-key>
+# Vshop AI: a free provider (groq | gemini | nvidia | openrouter)...
+LLM_PROVIDER=groq
+LLM_API_KEY=<your-free-api-key>
+# ...or Claude instead:
+# ANTHROPIC_API_KEY=<your-anthropic-api-key>
 ```
 
 **`client/.env`** and **`admin/.env`**
@@ -134,7 +139,7 @@ cd admin  && npm start     # Admin panel  → http://localhost:3002
 
 ## 🧠 How the agent works
 
-The agent runs on your own server, in a tool-use loop with **Claude Opus 5.5**. Claude decides which tools to call, and the server runs them against MongoDB and sends the results back until the answer is ready.
+The agent runs on your own server, in a tool-use loop with an LLM: **GPT-OSS 120B on Groq** (free) by default, or Gemini, NVIDIA NIM or **Claude Opus 5.5**. The model decides which tools to call, and the server runs them against MongoDB and sends the results back until the answer is ready.
 
 ```mermaid
 sequenceDiagram
@@ -144,7 +149,7 @@ sequenceDiagram
     participant L as Claude
     participant DB as MongoDB
     S->>C: Add the best rated headphones to my cart
-    C->>A: Message, history and user id
+    C->>A: Message, history and login token
     loop Until Claude has an answer
         A->>L: Conversation and tool list
         L-->>A: Tool call such as search_products
@@ -160,7 +165,7 @@ sequenceDiagram
 **Step by step**
 
 1. The shopper types a request in the chat drawer.
-2. The drawer sends the message, recent history and user id to `POST /api/agent/chat`.
+2. The drawer sends the message and recent history to `POST /api/agent/chat`, with the shopper's login token in the `Authorization` header.
 3. Claude picks a tool (for example `search_products` or `add_to_cart`), the server runs it against MongoDB and returns the result. This repeats up to 6 rounds.
 4. Claude writes a short reply, and the server returns it with the product cards and any cart actions.
 5. The drawer types out the reply, shows the cards and confirms actions like *Added to cart*.
@@ -169,7 +174,8 @@ sequenceDiagram
 
 | Tool | What it does |
 | --- | --- |
-| `search_products` | Keyword search over name, brand and category, with optional `maxPrice` and `minRating` |
+| `search_products` | **RAG hybrid search** (meaning + keywords) with optional price range, `minRating` and sort |
+| `find_similar` | Nearest products to a given one by embedding, optionally only cheaper ones |
 | `get_product_details` | Description, sizes, RAM, weight options and stock for one product |
 | `view_cart` | The shopper's cart items and total |
 | `add_to_cart` | Adds a product (checks stock and duplicates) |
@@ -178,20 +184,21 @@ sequenceDiagram
 ### Guardrails
 
 - The agent may only recommend products the tools actually returned. It never invents products, prices or stock.
-- The shopper's identity comes from the request, never from the model. Cart tools refuse to run when nobody is signed in.
+- The shopper's identity comes from the verified JWT, never from the request body or the model. Cart tools refuse to run when nobody is signed in.
+- Rate limited to 15 messages per minute per IP (60 searches per minute).
 - Every tool input is validated, and failures go back to Claude as errors instead of crashing the request.
-- Uses Anthropic's server-side **fallback model** when the main model declines, and `effort: low` for fast chat replies.
+- With Claude, uses Anthropic's server-side **fallback model** and `effort: low` for fast replies. With any provider, if the model errors, is rate limited or unreachable, the shopper still gets RAG search results.
 
 ### API
 
 ```http
 POST /api/agent/chat
 Content-Type: application/json
+Authorization: Bearer <login token>
 
 {
   "message": "Running shoes under Rs 3000",
   "history": [{ "role": "user", "content": "..." }, { "role": "assistant", "content": "..." }],
-  "userId": "665f...",
   "userName": "Asha"
 }
 ```
@@ -204,6 +211,56 @@ Content-Type: application/json
   "mode": "ai"
 }
 ```
+
+<br />
+
+## 🔎 RAG search
+
+Search and the agent share one retrieval layer in [`server/rag/`](server/rag/).
+
+```mermaid
+flowchart LR
+    Q["Query: spiritual books under 200"] --> P["Query parser<br/>text + price, rating, sort"]
+    P --> E["Embed query<br/>bge-small, local"]
+    P --> K["Keyword match<br/>name, brand, category"]
+    E --> V["Cosine similarity<br/>vs product vectors"]
+    V --> H["Hybrid score<br/>0.75 semantic + 0.25 keyword"]
+    K --> H
+    H --> F["Filters + relative cutoff"] --> R["Ranked products"]
+    R --> S["/api/search/ai<br/>search page"]
+    R --> A["search_products<br/>Claude agent"]
+```
+
+- **Embeddings run locally** with [`bge-small-en-v1.5`](https://huggingface.co/BAAI/bge-small-en-v1.5) via transformers.js, so there is no embedding API key or cost. The model (about 34 MB) downloads on first start.
+- **Indexing:** each product's name, brand, category, description and options become one vector, stored in the `product_embeddings` collection. Only changed products are re-embedded (content hash), and any product create, update or delete in the admin triggers a re-sync.
+- **Hybrid ranking:** semantic similarity finds meaning ("warm jacket for winter"), keyword overlap catches exact names ("iphone"). The cutoff is relative to the best match and the catalogue median, because small embedding models squeeze scores into a narrow band.
+- **Query understanding:** phrases like *under 2000*, *between 500 and 1000*, *4 star*, *cheapest*, *best rated* and *in stock* become filters, and the search page shows them in an AI summary strip.
+- **Scale:** vectors are searched in memory, which is fine up to roughly 10k products. Beyond that, move them to an Atlas Vector Search index.
+
+Try it: `cd server && npm run rag:check -- "gift for a book lover" "cold drinks under 100"`
+
+**Demo catalogue:** `npm run seed` (in `server/`) adds about 190 products: real product photos from [dummyjson.com](https://dummyjson.com) across beauty, electronics, fashion, home, accessories, grocery and sports, plus a **Marvel Store** with 16 fan-merch items and generated artwork. Images are re-hosted on Cloudinary and the search index is rebuilt automatically. `npm run seed:preview` shows what would be added, and `npm run seed:remove` deletes exactly what the seed added.
+
+**Ask AI on a product** opens the chat with quick actions: *Tell me about it*, *Cheaper alternatives*, *Similar products*, *Is it a good deal?* and *Compare*. These are backed by `find_similar`.
+
+<br />
+
+## ☁️ Deploy
+
+| Piece | Host | Config |
+| --- | --- | --- |
+| API (`server/`) | Render | [`render.yaml`](render.yaml) blueprint, health check at `/healthz` |
+| Storefront (`client/`) | Vercel | Root directory `client`, env `REACT_APP_API_URL=<render url>` |
+| Admin (`admin/`) | Vercel | Root directory `admin`, env `REACT_APP_API_URL=<render url>` |
+| Database | MongoDB Atlas | Network access must allow Render (`0.0.0.0/0` on the free tier) |
+
+1. **API:** Render, then *New*, *Blueprint*, then this repo. Fill in the prompted secrets (`CONNECTION_STRING`, Cloudinary keys, `LLM_API_KEY`). Leave `CORS_ORIGINS` empty for now.
+2. **Storefront and admin:** in Vercel, import the repo twice, with root directories `client` and `admin`. Set `REACT_APP_API_URL` to the Render URL.
+3. **Lock down CORS:** set `CORS_ORIGINS` on Render to the two Vercel URLs, comma-separated, and redeploy.
+4. Check `https://<render url>/healthz`. It shows `"semanticReady": true` once the index is built.
+
+> [!NOTE]
+> Render's free plan sleeps after 15 idle minutes, and the first request after that takes about 30 to 50 seconds. Open `/healthz` a minute before a demo.
 
 <br />
 
