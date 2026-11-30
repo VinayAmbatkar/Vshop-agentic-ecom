@@ -5,7 +5,19 @@ const { Cart } = require("../models/cart");
 const { RecentlyViewd } = require("../models/recentlyViewd.js");
 const { ImageUpload } = require("../models/imageUpload.js");
 const express = require("express");
+const rag = require("../rag/retriever");
 const router = express.Router();
+
+// Keep the RAG search index in sync: after a successful product create,
+// update or delete, re-embed whatever changed (unchanged products are skipped).
+router.use((req, res, next) => {
+  if (req.method !== "GET") {
+    res.on("finish", () => {
+      if (res.statusCode < 400) rag.scheduleRefresh();
+    });
+  }
+  next();
+});
 const multer = require("multer");
 const fs = require("fs");
 const mongoose = require("mongoose");

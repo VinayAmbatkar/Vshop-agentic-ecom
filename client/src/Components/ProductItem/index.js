@@ -167,7 +167,15 @@ const ProductItem = (props) => {
                     <div className="actions">
                         <Button onClick={() => viewProductDetails(props?.itemView === 'recentlyView' ? props.item?.prodId : props.item?.id)}><TfiFullscreen /></Button>
 
-                        <Button className="askAiBtn" title="Ask Vshop AI" onClick={() => context.askAgent(`Tell me about "${props?.item?.name}" and suggest a few similar alternatives`)}>
+                        <Button className="askAiBtn" title="Ask Vshop AI" onClick={() => context.askAgent("", {
+                            id: props?.itemView === 'recentlyView' ? props.item?.prodId : props.item?.id,
+                            name: props.item?.name,
+                            price: props.item?.price,
+                            oldPrice: props.item?.oldPrice,
+                            discount: props.item?.discount,
+                            rating: props.item?.rating,
+                            image: props.item?.images?.[0] || "",
+                        })}>
                             <Sparkle size={18} />
                         </Button>
                         

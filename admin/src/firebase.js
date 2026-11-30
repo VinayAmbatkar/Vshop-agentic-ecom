@@ -14,4 +14,6 @@ const firebaseConfig = {
 };
 
 // Initialize Firebase
-export const firebaseApp = initializeApp(firebaseConfig);
+// Only initialise when a key is configured: without one, getAuth() throws and
+// crashes the whole admin. Email/password login works either way.
+export const firebaseApp = firebaseConfig.apiKey ? initializeApp(firebaseConfig) : null;

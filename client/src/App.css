@@ -725,3 +725,12 @@ input[type=number]::-webkit-outer-spin-button {
 .gotoTop svg{color: #fff !important; font-size: 25px !important;}
 
 .gotoTop.show{opacity: 1 !important; bottom: 12% !important;  transform: scale(1) !important;}
+/* ---------- AI search results strip ---------- */
+.aiSearchStrip{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:linear-gradient(90deg,rgba(66,133,244,0.08),rgba(155,114,203,0.10),rgba(217,101,112,0.08));border:1px solid rgba(155,114,203,0.25);}
+.aiSearchStrip-text{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.3;}
+.aiSearchStrip-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#9b72cb;}
+.aiSearchStrip-text span:last-child{font-size:14px;color:#1f1f1f;}
+.aiSearchStrip-btn{flex:none;border-radius:999px !important;background:#fff !important;color:#1f1f1f !important;text-transform:none !important;font-weight:600 !important;padding:6px 14px !important;border:1px solid rgba(0,0,0,0.1) !important;}
+.aiSearchEmpty{width:100%;padding:48px 16px;text-align:center;color:#5f6368;}
+.aiSearchEmpty button{margin-top:8px;gap:8px;border-radius:999px !important;text-transform:none !important;font-weight:600 !important;background:#f0f4f9 !important;color:#1f1f1f !important;padding:8px 18px !important;}
+@media (max-width:600px){.aiSearchStrip{flex-wrap:wrap;}.aiSearchStrip-btn{width:100%;}}

@@ -49,11 +49,23 @@ function App() {
   const [isBottomShow, setIsBottomShow] = useState(true);
   const [isAgentOpen, setIsAgentOpen] = useState(false);
   const [agentPrompt, setAgentPrompt] = useState("");
+  const [agentProduct, setAgentProduct] = useState(null);
+  const [agentDraft, setAgentDraft] = useState("");
   const [isTourOpen, setIsTourOpen] = useState(false);
 
-  // Opens the AI drawer, optionally sending a prompt straight away.
-  const askAgent = (prompt) => {
+  // Opens the AI drawer, optionally sending a prompt straight away. Passing a
+  // product shows it in the drawer with quick actions (alternatives, deal check...).
+  const askAgent = (prompt, product) => {
     setAgentPrompt(prompt || "");
+    if (product !== undefined) setAgentProduct(product);
+    setIsAgentOpen(true);
+  };
+
+  // Opens the AI drawer with `text` typed into the input but not sent, so the
+  // shopper presses send themselves (used by the tour's "Try it now").
+  const draftAgent = (text) => {
+    setAgentDraft(text || "");
+    setAgentProduct(null);
     setIsAgentOpen(true);
   };
 
@@ -248,6 +260,11 @@ fetchDataFromApi("/api/category").then((res) => {
     isAgentOpen,
     setIsAgentOpen,
     agentPrompt,
+    agentProduct,
+    setAgentProduct,
+    agentDraft,
+    setAgentDraft,
+    draftAgent,
     setAgentPrompt,
     askAgent,
     isTourOpen,
