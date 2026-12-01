@@ -4,5 +4,21 @@
 !.env.example
 !client/.env.production
 
+# Dependencies & build output
 node_modules/
 build/
+
+# Admin dashboard is kept private (not published to GitHub)
+admin/
+
+# Server runtime data
+server/uploads/*
+!server/uploads/.gitkeep
+server/.model-cache/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

@@ -24,12 +24,11 @@
 
 ## ✨ Overview
 
-Vshop is a full-stack e-commerce platform with three apps:
+Vshop is a full-stack e-commerce platform with two apps:
 
 | App | What it is | Port |
 | --- | --- | --- |
 | **`client/`** | The storefront that shoppers use, with the **Vshop AI** shopping agent built in | `3008` |
-| **`admin/`** | Dashboard for managing products, categories, banners and orders | `3002` |
 | **`server/`** | REST API (Express + MongoDB), image uploads (Cloudinary) and the AI agent endpoint | `PORT` in `.env` |
 
 <br />
@@ -70,9 +69,6 @@ Vshop AI is a shopping agent that lives in a chat drawer on every page. Shoppers
 - Cart, wishlist ("My List"), checkout, orders and account pages
 - Search, location picker, Google sign-in (Firebase) and responsive mobile layout
 
-**Admin** (`admin/`)
-- Dashboard overview, plus management of products, categories, home banners (main, side and bottom) and orders
-
 **API** (`server/`)
 - REST endpoints for products, categories, cart, wishlist, orders, reviews, users and banners
 - JWT auth, Cloudinary image hosting, Razorpay and Stripe payment SDKs
@@ -96,7 +92,6 @@ git clone <your-repo-url> vshop && cd vshop
 
 cd server && npm install
 cd ../client && npm install
-cd ../admin && npm install
 ```
 
 ### 2. Configure
@@ -119,7 +114,7 @@ LLM_API_KEY=<your-free-api-key>
 # ANTHROPIC_API_KEY=<your-anthropic-api-key>
 ```
 
-**`client/.env`** and **`admin/.env`**
+**`client/.env`**
 
 ```env
 REACT_APP_API_URL=http://localhost:4000
@@ -127,12 +122,11 @@ REACT_APP_API_URL=http://localhost:4000
 
 ### 3. Run
 
-Open three terminals:
+Open two terminals:
 
 ```bash
 cd server && npm start     # API          → http://localhost:4000
 cd client && npm start     # Storefront   → http://localhost:3008
-cd admin  && npm start     # Admin panel  → http://localhost:3002
 ```
 
 <br />
@@ -216,7 +210,7 @@ Authorization: Bearer <login token>
 
 ## 🔎 RAG search
 
-Search and the agent share one retrieval layer in [`server/rag/`](server/rag/).
+Search and the agent share one retrieval layer in [`server/src/services/rag/`](server/src/services/rag/).
 
 ```mermaid
 flowchart LR
@@ -251,12 +245,11 @@ Try it: `cd server && npm run rag:check -- "gift for a book lover" "cold drinks 
 | --- | --- | --- |
 | API (`server/`) | Render | [`render.yaml`](render.yaml) blueprint, health check at `/healthz` |
 | Storefront (`client/`) | Vercel | Root directory `client`, env `REACT_APP_API_URL=<render url>` |
-| Admin (`admin/`) | Vercel | Root directory `admin`, env `REACT_APP_API_URL=<render url>` |
 | Database | MongoDB Atlas | Network access must allow Render (`0.0.0.0/0` on the free tier) |
 
 1. **API:** Render, then *New*, *Blueprint*, then this repo. Fill in the prompted secrets (`CONNECTION_STRING`, Cloudinary keys, `LLM_API_KEY`). Leave `CORS_ORIGINS` empty for now.
-2. **Storefront and admin:** in Vercel, import the repo twice, with root directories `client` and `admin`. Set `REACT_APP_API_URL` to the Render URL.
-3. **Lock down CORS:** set `CORS_ORIGINS` on Render to the two Vercel URLs, comma-separated, and redeploy.
+2. **Storefront:** in Vercel, import the repo with root directory `client`. Set `REACT_APP_API_URL` to the Render URL.
+3. **Lock down CORS:** set `CORS_ORIGINS` on Render to the Vercel URL(s), comma-separated, and redeploy.
 4. Check `https://<render url>/healthz`. It shows `"semanticReady": true` once the index is built.
 
 > [!NOTE]
@@ -276,7 +269,7 @@ A soft pastel palette with near-black text, the Inter typeface, 16px card corner
 | Pink | ![#fbe4f6](https://img.shields.io/badge/-%23fbe4f6-fbe4f6?style=flat-square) | ![#b04fca](https://img.shields.io/badge/-%23b04fca-b04fca?style=flat-square) |
 | Ink | ![#ffffff](https://img.shields.io/badge/-%23ffffff-ffffff?style=flat-square) | ![#111114](https://img.shields.io/badge/-%23111114-111114?style=flat-square) |
 
-Theme tokens live in [`client/src/theme.css`](client/src/theme.css), which loads after the base styles so the look can be changed in one place.
+Theme tokens live in [`client/src/styles/theme.css`](client/src/styles/theme.css), which loads after the base styles so the look can be changed in one place.
 
 <br />
 
@@ -284,23 +277,37 @@ Theme tokens live in [`client/src/theme.css`](client/src/theme.css), which loads
 
 ```text
 vshop/
-├── client/                      # Storefront (React 18, CRA)
+├── client/                          # Storefront (React 18, CRA)
+│   ├── public/
 │   └── src/
-│       ├── Components/
-│       │   ├── AgentChat/       # Vshop AI chat drawer, product cards, icon
-│       │   ├── AgentTour/       # Apple-style feature tour with animated demo
-│       │   ├── Header/  ProductItem/  HomeBanner/  ...
-│       ├── Pages/               # Home, Listing, ProductDetails, Cart, Checkout, ...
-│       ├── App.js               # Routes + global context (cart, user, agent state)
-│       └── theme.css            # Pastel design tokens and overrides
-├── admin/                       # Admin dashboard (React)
-├── server/                      # REST API (Express + Mongoose)
-│   ├── routes/
-│   │   ├── agent.js             # Vshop AI agent loop and tools
-│   │   ├── products.js  cart.js  orders.js  ...
-│   ├── models/                  # Mongoose schemas
-│   └── helper/                  # Cloudinary, JWT, uploads
-└── docs/                        # README assets
+│       ├── components/              # Reusable UI (PascalCase folder per component)
+│       │   ├── AgentChat/           # Vshop AI chat drawer, product cards, icon
+│       │   ├── AgentTour/           # Apple-style feature tour with animated demo
+│       │   └── Header/  ProductItem/  HomeBanner/  Banners/  ...
+│       ├── pages/                   # Route-level screens: Home, Listing, Cart, Checkout, ...
+│       ├── context/MyContext.js     # Global app context (provider lives in App.js)
+│       ├── services/api.js          # Axios wrappers for the REST API
+│       ├── config/firebase.js       # Third-party SDK setup
+│       ├── utils/                   # Pure helpers (image URLs, ...)
+│       ├── styles/                  # App.css, responsive.css, theme.css (design tokens)
+│       ├── assets/                  # Images
+│       ├── App.js                   # Routes + context provider
+│       └── index.js                 # React entry
+├── server/                          # REST API (Express + Mongoose)
+│   ├── src/
+│   │   ├── server.js                # Entry: connect DB, listen, warm up RAG + LLM
+│   │   ├── app.js                   # Express app: middleware, /healthz, /api
+│   │   ├── config/                  # env, db, cors, cloudinary
+│   │   ├── middlewares/             # auth (JWT), rate limits, error handler
+│   │   ├── routes/                  # index.js mounts every router under /api
+│   │   │   ├── agent.js             # Vshop AI agent loop and tools
+│   │   │   └── products.js  cart.js  orders.js  search.js  ...
+│   │   ├── models/                  # Mongoose schemas
+│   │   └── services/rag/            # Local embeddings + hybrid retriever
+│   ├── scripts/                     # seed / rag-check CLIs
+│   └── uploads/                     # Multer temp files (git-ignored)
+├── docs/                            # README assets
+└── render.yaml                      # Render blueprint for the API
 ```
 
 <br />

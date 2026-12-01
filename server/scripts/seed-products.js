@@ -15,8 +15,8 @@ const mongoose = require("mongoose");
 const cloudinary = require("cloudinary").v2;
 const pLimit = require("p-limit");
 const slugify = require("slugify");
-const { Product } = require("../models/products");
-const { Category } = require("../models/category");
+const { Product } = require("../src/models/products");
+const { Category } = require("../src/models/category");
 const { productSvg } = require("./marvel-art");
 
 const BATCH_ID = "vshop-demo-catalogue";
@@ -334,7 +334,7 @@ async function seed() {
 
   // Embed the new products now, so search finds them as soon as the server (re)loads.
   console.log("Building search embeddings for the new products...");
-  const rag = require("../rag/retriever");
+  const rag = require("../src/services/rag/retriever");
   await rag.ensureFresh({ force: true });
   console.log("Search index:", rag.status());
 }

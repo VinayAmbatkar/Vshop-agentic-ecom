@@ -1,32 +1,32 @@
 import "bootstrap/dist/css/bootstrap.min.css";
-import "./App.css";
-import "./responsive.css";
-import "./theme.css";
+import "./styles/App.css";
+import "./styles/responsive.css";
+import "./styles/theme.css";
 import { BrowserRouter, Route, Router, Routes, json } from "react-router-dom";
-import Home from "./Pages/Home";
-import Listing from "./Pages/Listing";
-import ProductDetails from "./Pages/ProductDetails";
-import Header from "./Components/Header";
-import { createContext, useEffect, useState } from "react";
+import Home from "./pages/Home";
+import Listing from "./pages/Listing";
+import ProductDetails from "./pages/ProductDetails";
+import Header from "./components/Header";
+import { useEffect, useState } from "react";
+import { MyContext } from "./context/MyContext";
 import axios from "axios";
-import Footer from "./Components/Footer";
-import ProductModal from "./Components/ProductModal";
-import Cart from "./Pages/Cart";
-import SignIn from "./Pages/SignIn";
-import SignUp from "./Pages/SignUp";
-import MyList from "./Pages/MyList";
-import Checkout from "./Pages/Checkout";
-import Orders from "./Pages/Orders";
-import MyAccount from "./Pages/MyAccount";
-import SearchPage from "./Pages/Search";
-import AgentChat from "./Components/AgentChat";
-import AgentTour from "./Components/AgentTour";
+import Footer from "./components/Footer";
+import ProductModal from "./components/ProductModal";
+import Cart from "./pages/Cart";
+import SignIn from "./pages/SignIn";
+import SignUp from "./pages/SignUp";
+import MyList from "./pages/MyList";
+import Checkout from "./pages/Checkout";
+import Orders from "./pages/Orders";
+import MyAccount from "./pages/MyAccount";
+import SearchPage from "./pages/Search";
+import AgentChat from "./components/AgentChat";
+import AgentTour from "./components/AgentTour";
 
-import { fetchDataFromApi, postData } from "./utils/api";
+import { fetchDataFromApi, postData } from "./services/api";
 import Snackbar from "@mui/material/Snackbar";
 import Alert from "@mui/material/Alert";
 
-const MyContext = createContext();
 
 function App() {
   const [countryList, setCountryList] = useState([]);
@@ -354,4 +354,3 @@ fetchDataFromApi("/api/category").then((res) => {
 
 export default App;
 
-export { MyContext };

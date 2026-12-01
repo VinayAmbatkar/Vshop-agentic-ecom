@@ -2,13 +2,13 @@
   "name": "server",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "src/server.js",
   "scripts": {
-    "start": "node index.js",
+    "start": "node src/server.js",
     "build": "npm install --onnxruntime-node-install-cuda=skip",
     "test": "echo \"Error: no test specified\" && exit 1",
     "rag:check": "node scripts/rag-check.js",
-    "dev": "nodemon index.js",
+    "dev": "nodemon src/server.js",
     "seed": "node scripts/seed-products.js",
     "seed:preview": "node scripts/seed-products.js --dry-run",
     "seed:remove": "node scripts/seed-products.js --remove"
