@@ -3,7 +3,7 @@
 require("dotenv/config");
 require("dns").setServers(["8.8.8.8", "1.1.1.1"]);
 const mongoose = require("mongoose");
-const rag = require("../rag/retriever");
+const rag = require("../src/services/rag/retriever");
 
 const DEFAULT_QUERIES = [
   "warm jacket for winter",

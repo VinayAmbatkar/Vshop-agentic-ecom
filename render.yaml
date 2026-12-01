@@ -8,7 +8,7 @@ services:
     plan: free            # sleeps after 15 min idle; "starter" stays awake
     rootDir: server
     buildCommand: npm ci
-    startCommand: node index.js
+    startCommand: npm start
     healthCheckPath: /healthz
     envVars:
       - key: NODE_VERSION
