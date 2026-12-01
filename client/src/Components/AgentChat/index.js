@@ -6,6 +6,8 @@ import {
   PiArrowRight,
   PiArrowUpBold,
   PiBrain,
+  PiCaretLeftBold,
+  PiCaretRightBold,
   PiCheckBold,
   PiCheckCircleFill,
   PiDatabase,
@@ -23,6 +25,7 @@ import { Mascot } from "page-mascot";
 import { MyContext } from "../../App";
 import { postData } from "../../utils/api";
 import { optimizeImg } from "../../utils/image";
+import { GithubButton, withCreatorName } from "../Creator";
 import "./style.css";
 
 const STORAGE_KEY = "vshop_agent_chat";
@@ -333,6 +336,62 @@ const AgentProductCard = ({ product, index }) => {
   );
 };
 
+// Horizontal product rail with prev/next buttons that show only when there is
+// more to scroll to in that direction.
+const CardRail = ({ products }) => {
+  const railRef = useRef(null);
+  const [edge, setEdge] = useState({ start: true, end: true });
+
+  const measure = () => {
+    const el = railRef.current;
+    if (!el) return;
+    setEdge({ start: el.scrollLeft <= 4, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4 });
+  };
+
+  useEffect(() => {
+    measure();
+    const el = railRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [products.length]);
+
+  const page = (dir) => {
+    const el = railRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * Math.max(el.clientWidth * 0.8, 176), behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  };
+
+  return (
+    <div className="vs-rail">
+      <div className="vs-cards" ref={railRef} onScroll={measure}>
+        {products.map((p, i) => (
+          <AgentProductCard product={p} index={i} key={p.id} />
+        ))}
+      </div>
+      <button
+        type="button"
+        className={`vs-rail-btn prev ${edge.start ? "off" : ""}`}
+        onClick={() => page(-1)}
+        aria-label="Previous products"
+        tabIndex={edge.start ? -1 : 0}
+      >
+        <PiCaretLeftBold />
+      </button>
+      <button
+        type="button"
+        className={`vs-rail-btn next ${edge.end ? "off" : ""}`}
+        onClick={() => page(1)}
+        aria-label="More products"
+        tabIndex={edge.end ? -1 : 0}
+      >
+        <PiCaretRightBold />
+      </button>
+    </div>
+  );
+};
+
 const ActionChip = ({ action }) => (
   <div className={`vs-action ${action.type}`}>
     {action.type === "added_to_cart" ? <PiCheckCircleFill /> : <PiMinusCircleFill />}
@@ -364,9 +423,14 @@ const AssistantMessage = ({ msg, animate, onTyped, onProgress, followUps, onFoll
       <div className="vs-msg-body">
         <span className="vs-msg-name">Vshop AI</span>
         <div className={`vs-text ${msg.error ? "error" : ""}`}>
-          {shown}
+          {typing ? shown : withCreatorName(shown)}
           {typing && <span className="vs-caret" />}
         </div>
+        {revealed && msg.about && (
+          <div className="vs-about">
+            <GithubButton />
+          </div>
+        )}
         {revealed && count > 0 && (
           <div className="vs-grounded">
             <PiDatabase />
@@ -380,13 +444,7 @@ const AssistantMessage = ({ msg, animate, onTyped, onProgress, followUps, onFoll
             ))}
           </div>
         )}
-        {revealed && count > 0 && (
-          <div className="vs-cards">
-            {msg.products.map((p, i) => (
-              <AgentProductCard product={p} index={i} key={p.id} />
-            ))}
-          </div>
-        )}
+        {revealed && count > 0 && <CardRail products={msg.products} />}
         {revealed && followUps?.length > 0 && (
           <div className="vs-followups">
             {followUps.map((f, i) => (
@@ -591,6 +649,7 @@ const AgentChat = () => {
       content: ok ? res.reply : res?.msg || "I couldn't reach the store right now. Please try again.",
       products: ok ? res.products || [] : [],
       actions: ok ? res.actions || [] : [],
+      about: ok && res.about ? true : undefined,
       error: !ok,
       retry: ok ? undefined : text,
     };

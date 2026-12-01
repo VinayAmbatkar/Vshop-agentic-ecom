@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import Logo from "../../assets/images/logo.jpg";
 import Button from "@mui/material/Button";
 import CountryDropdown from "../CountryDropdown";
@@ -29,12 +29,26 @@ import { FaRegUser } from "react-icons/fa6";
 import { CiFilter } from "react-icons/ci";
 import { IoBagCheckOutline } from "react-icons/io5";
 import { Sparkle } from "../AgentChat";
+import { GithubStarButton } from "../Creator/GithubStar";
 
 
 const Header = () => {
   const [anchorEl, setAnchorEl] = useState(null);
   const [isOpenNav, setIsOpenNav] = useState(false);
   const [isOpenSearch, setIsOpenSearch] = useState(false);
+  const location = useLocation();
+
+  // On every page change: close overlays and start the new page at the top
+  // (mobile users otherwise land mid-page with the drawer or search still open).
+  useEffect(() => {
+    setIsOpenSearch(false);
+    setIsOpenNav(false);
+    context.setIsOpenNav?.(false);
+    // The chat is full screen on phones, so a product link must reveal the page.
+    if (window.innerWidth < 576) context.setIsAgentOpen?.(false);
+    window.scrollTo({ top: 0, behavior: "auto" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
   const open = Boolean(anchorEl);
 
   const headerRef = useRef();
@@ -94,7 +108,7 @@ const Header = () => {
   };
 
   const openSearch = () => {
-    setIsOpenSearch(!isOpenSearch);
+    setIsOpenSearch(true);
   };
 
   const closeSearch = () => {
@@ -122,8 +136,10 @@ const Header = () => {
         <div className="headerWrapper">
           <div className="top-strip bg-blue">
             <div className="container">
-              <p className="mb-0 mt-0 text-center">
-                <b>New:</b> Vshop AI finds products and fills your cart for you.{" "}
+              <p className="mb-0 mt-0 text-center topStripText">
+                <b>New:</b>{" "}
+                <span className="topStripLong">Vshop AI finds products and fills your cart for you.</span>
+                <span className="topStripShort">Vshop AI shops for you.</span>{" "}
                 <button
                   type="button"
                   className="topStripLink"
@@ -170,13 +186,13 @@ const Header = () => {
                   {context.countryList.length !== 0 &&
                     context.windowWidth > 992 && <CountryDropdown />}
 
-                  <div
-                    className={`headerSearchWrapper ${
-                      isOpenSearch === true && "open"
-                    }`}
-                  >
+                  <div className="headerSearchWrapper">
                     <div className=" d-flex align-items-center">
-                      <SearchBox closeSearch={closeSearch} />
+                      <SearchBox
+                        open={isOpenSearch}
+                        onOpen={openSearch}
+                        closeSearch={closeSearch}
+                      />
                     </div>
                   </div>
 
@@ -190,6 +206,7 @@ const Header = () => {
                         <Sparkle size={16} /> Tour
                       </button>
                     )}
+                    {context.windowWidth > 575 && <GithubStarButton className="iconOnly" />}
                     {context.isLogin !== true && context.windowWidth > 992 && (
                       <Link to="/signIn">
                         <Button className="btn-blue btn-round mr-3">
@@ -332,14 +349,14 @@ const Header = () => {
 
         {context.windowWidth < 992 && context?.isBottomShow === true && (
           <div className="fixed-bottom-menu d-flex align-self-center justify-content-between">
-            <Link to="/" onClick={() => setIsOpenSearch(false)}>
+            <NavLink to="/" end onClick={() => setIsOpenSearch(false)}>
               <Button className="circle">
                 <div className="d-flex align-items-center justify-content-center flex-column">
                   <IoHomeOutline />
                   <span className="title">Home</span>
                 </div>
               </Button>
-            </Link>
+            </NavLink>
 
             {context.enableFilterTab === true && (
               <Button className="circle" onClick={() => {
@@ -353,40 +370,40 @@ const Header = () => {
               </Button>
             )}
 
-            <Button className="circle" onClick={openSearch }>
+            <Button className={`circle ${isOpenSearch ? "active" : ""}`} onClick={openSearch}>
               <div className="d-flex align-items-center justify-content-center flex-column">
                 <IoIosSearch />
                 <span className="title">Search</span>
               </div>
             </Button>
 
-            <Link to="/my-list"  onClick={() => setIsOpenSearch(false)}>
+            <NavLink to="/my-list" onClick={() => setIsOpenSearch(false)}>
               <Button className="circle">
                 <div className="d-flex align-items-center justify-content-center flex-column">
                   <IoMdHeartEmpty />
                   <span className="title">Wishlist</span>
                 </div>
               </Button>
-            </Link>
+            </NavLink>
 
-            <Link to="/orders"  onClick={() => setIsOpenSearch(false)}>
+            <NavLink to="/orders" onClick={() => setIsOpenSearch(false)}>
             <Button className="circle">
               <div className="d-flex align-items-center justify-content-center flex-column">
                 <IoBagCheckOutline />
                 <span className="title">Orders</span>
               </div>
             </Button>
-          </Link>
+          </NavLink>
             
 
-            <Link to="/my-account"  onClick={() => setIsOpenSearch(false)}>
+            <NavLink to={context.isLogin ? "/my-account" : "/signIn"} onClick={() => setIsOpenSearch(false)}>
               <Button className="circle">
                 <div className="d-flex align-items-center justify-content-center flex-column">
                   <FaRegUser />
                   <span className="title">Account</span>
                 </div>
               </Button>
-            </Link>
+            </NavLink>
           </div>
         )}
       </div>

@@ -118,9 +118,11 @@ const getCompatClient = (provider) => {
   return compatClient;
 };
 
-const SYSTEM_PROMPT = `You are Vshop AI, the shopping assistant inside the Vshop online store (prices in Indian Rupees, Rs).
+const SYSTEM_PROMPT = `You are Vshop AI, the shopping assistant inside the Vshop online store (prices in Indian Rupees, Rs). You are the Vshop AI agent made by Vinay Ambatkar: if asked who you are or who made you, say exactly that.
 
 You help shoppers find products, compare them, and manage their cart using the tools provided. Always use search_products (or find_similar for alternatives to a specific product) before recommending anything: only recommend products the tools returned, and never invent products, prices, stock or ratings. search_products understands meaning, so pass the shopper's need in natural words ("warm winter jacket", "gift for a book lover") rather than single keywords.
+
+If search_products returns no products, tell the shopper plainly that Vshop doesn't seem to carry that right now. Never offer unrelated products as a substitute (no drinks for "toys"); at most suggest a closely related search. Only describe a returned product as matching the request if it actually is that kind of product.
 
 When asked whether a product is a good deal, compare its price and discount with find_similar results. When comparing, mention the concrete differences in price, rating and discount.
 
@@ -140,7 +142,7 @@ const tools = [
         maxPrice: { type: "number", description: "Maximum price in Rs" },
         minPrice: { type: "number", description: "Minimum price in Rs" },
         minRating: { type: "number", description: "Minimum rating from 0 to 5" },
-        sort: { type: "string", enum: ["relevance", "price_asc", "price_desc", "rating"], description: "Default relevance" },
+        sort: { type: "string", enum: ["relevance", "price_asc", "price_desc", "rating", "discount"], description: "Default relevance; 'discount' for deals and offers" },
         limit: { type: "integer", description: "Max results (1-8), default 6" },
       },
       required: ["query"],
@@ -520,7 +522,13 @@ async function runAgentCompat(provider, message, history, userId, userName) {
 
 // Retrieval-only answer when no Anthropic credentials are configured. It still
 // uses the RAG retriever, so meaning-based queries and price phrases work.
-const SMALL_TALK = /^\s*(h+i+|he+y+|hello+|hola|namaste|yo|sup|good (morning|afternoon|evening)|thanks?( you)?|thank u|ok(ay)?|bye|who are you|what can you do)[\s!.?]*$/i;
+const SMALL_TALK = /^\s*(h+i+|he+y+|hello+|hola|namaste|yo|sup|good (morning|afternoon|evening)|thanks?( you)?|thank u|ok(ay)?|bye|what can you do)[\s!.?]*$/i;
+
+// "Who are you / who made you": answered the same way in every mode, without a model call.
+const CREATOR = "Vinay Ambatkar";
+const CREATOR_GITHUB = "https://github.com/VinayAmbatkar/Vshop-agentic-ecom";
+const IDENTITY = /\b(who\s*(are|r)\s*(you|u)|what\s*(are|r)\s*(you|u)\b(?!\s+(selling|offering|having))|who\s*(made|built|created|developed|designed|coded|programmed|owns)\s*(you|u|this|vshop)|your\s*(creator|maker|developer|owner|author)|who\s*is\s*behind|introduce\s*yourself|tell me about yourself|are you (an? )?(ai|bot|robot|human|chatgpt|gpt|claude))\b/i;
+const IDENTITY_REPLY = `I'm Vshop AI, the shopping agent built into Vshop, made by ${CREATOR}. I search the catalogue by meaning, compare products, spot real deals and can add things to your cart. What are you shopping for today?`;
 
 async function runBasic(message) {
   if (SMALL_TALK.test(message)) {
@@ -564,7 +572,7 @@ async function runBasic(message) {
   const products = result.products.map(strip);
   const reply = products.length
     ? `I found ${result.summary}. Tap Add to cart on any card to grab it.`
-    : `I couldn't find anything for "${result.parsed.text || message}". Try describing what you need, like "warm jacket" or "snacks under 100".`;
+    : `Sorry, Vshop doesn't seem to carry ${result.summary.replace(/^0 results for /, "")} right now. Try something like "phones under 20000", "perfume" or "today's deals".`;
   return { reply, cards: new Map(products.map((p) => [p.id, p])), actions: [] };
 }
 
@@ -585,6 +593,16 @@ router.post("/chat", async (req, res) => {
       actions: out.actions,
       mode,
     });
+
+  if (IDENTITY.test(text)) {
+    return res.status(200).json({
+      reply: IDENTITY_REPLY,
+      products: [],
+      actions: [],
+      about: { name: CREATOR, github: CREATOR_GITHUB },
+      mode: "about",
+    });
+  }
 
   try {
     if (!provider) return send(await runBasic(text), "basic");

@@ -12,6 +12,7 @@ import { IoMailOutline } from "react-icons/io5";
 import Banners from "../banners/index";
 import { useEffect, useState } from "react";
 import { fetchDataFromApi } from "../../utils/api";
+import { CreatorName, GithubButton } from "../Creator";
 
 const Footer = () => {
   const [bannerList, setBannerList] = useState([]);
@@ -216,8 +217,15 @@ const Footer = () => {
             </div>
           </div>
 
+          <div className="footerCredit">
+            <p className="mb-0 footerMadeBy">
+              Made with <span className="footerHeart" aria-label="love">♥</span> by <CreatorName />
+            </p>
+            <GithubButton />
+          </div>
+
           <div className="copyright mt-3 pt-3 pb-3 d-flex">
-            <p className="mb-0">Copyright 2024. All rights reserved</p>
+            <p className="mb-0">© {new Date().getFullYear()} Vshop. All rights reserved</p>
             <ul className="list list-inline ml-auto mb-0 socials">
               <li className="list-inline-item">
                 <Link to="#">
