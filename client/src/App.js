@@ -53,6 +53,28 @@ function App() {
   const [agentDraft, setAgentDraft] = useState("");
   const [isTourOpen, setIsTourOpen] = useState(false);
 
+  // First visit: show the Vshop AI tour once, after the page has settled.
+  // Skipped on sign-in/sign-up so it doesn't interrupt those forms.
+  useEffect(() => {
+    const KEY = "vshop_tour_seen";
+    let seen = true;
+    try {
+      seen = localStorage.getItem(KEY) === "1";
+    } catch {
+      /* storage blocked: don't nag on every visit */
+    }
+    if (seen || /^\/sign/i.test(window.location.pathname)) return;
+    const t = setTimeout(() => {
+      setIsTourOpen(true);
+      try {
+        localStorage.setItem(KEY, "1");
+      } catch {
+        /* ignore */
+      }
+    }, 1500);
+    return () => clearTimeout(t);
+  }, []);
+
   // Opens the AI drawer, optionally sending a prompt straight away. Passing a
   // product shows it in the drawer with quick actions (alternatives, deal check...).
   const askAgent = (prompt, product) => {

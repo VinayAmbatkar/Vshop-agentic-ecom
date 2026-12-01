@@ -1,7 +1,7 @@
 import HomeBanner from "../../Components/HomeBanner";
 import Button from "@mui/material/Button";
 import { IoIosArrowRoundForward } from "react-icons/io";
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
 import "swiper/css/navigation";
@@ -13,24 +13,72 @@ import { MyContext } from "../../App";
 import { fetchDataFromApi } from "../../utils/api";
 import Tabs from "@mui/material/Tabs";
 import Tab from "@mui/material/Tab";
-import CircularProgress from "@mui/material/CircularProgress";
-
 import homeBannerPlaceholder from "../../assets/images/homeBannerPlaceholder.jpg";
-import Banners from "../../Components/banners";import { Link } from "react-router-dom";
+import Banners from "../../Components/banners";
+import { Link } from "react-router-dom";
 import { optimizeImg } from "../../utils/image";
+import { NoProducts, ProductSkeletonRow } from "../../Components/ProductStates";
+
+const CACHE_PREFIX = "vshop_home_v1_";
+const CACHE_MAX_AGE = 30 * 60 * 1000;
+const tabCache = new Map(); // "location|category" -> products, for this session
+
+// The shopper's chosen location; "All" until they pick one.
+const getLocation = () => {
+  try {
+    const loc = localStorage.getItem("location");
+    if (loc && loc !== "null" && loc !== "undefined") return loc;
+    localStorage.setItem("location", "All");
+  } catch {
+    /* storage blocked */
+  }
+  return "All";
+};
+
+const readHomeCache = (loc) => {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_PREFIX + loc) || "null");
+    return c && Date.now() - c.ts < CACHE_MAX_AGE ? c : null;
+  } catch {
+    return null;
+  }
+};
+
+const writeHomeCache = (loc, patch) => {
+  try {
+    const prev = readHomeCache(loc) || {};
+    localStorage.setItem(CACHE_PREFIX + loc, JSON.stringify({ ...prev, ...patch, ts: Date.now() }));
+  } catch {
+    /* quota or blocked storage: caching is optional */
+  }
+};
+
+const showAllLocations = () => {
+  try {
+    localStorage.setItem("location", "All");
+  } catch {
+    /* ignore */
+  }
+  window.location.href = "/";
+};
 
 const Home = () => {
-  const [featuredProducts, setFeaturedProducts] = useState([]);
-  const [productsData, setProductsData] = useState([]);
+  // Product lists: null = still loading (skeleton), [] = nothing in this
+  // location (empty state), otherwise the products. Seeded from the last
+  // visit's cache so returning shoppers see products instantly.
+  const location = useMemo(getLocation, []);
+  const cached = useMemo(() => readHomeCache(location), [location]);
+  const [featuredProducts, setFeaturedProducts] = useState(cached?.featured ?? null);
+  const [productsData, setProductsData] = useState(cached?.products ? { products: cached.products } : null);
   const [selectedCat, setselectedCat] = useState();
-  const [filterData, setFilterData] = useState([]);
+  const [filterData, setFilterData] = useState(null);
   const [homeSlides, setHomeSlides] = useState([]);
 
   const [value, setValue] = React.useState(0);
 
   const [isLoading, setIsLoading] = useState(false);
   const [bannerList, setBannerList] = useState([]);
-  const [randomCatProducts, setRandomCatProducts] = useState([]);
+  const [randomCatProducts, setRandomCatProducts] = useState(null);
   const [homeSideBanners, setHomeSideBanners] = useState([]);
   const [homeBottomBanners, setHomeBottomBanners] = useState([]);
 
@@ -49,25 +97,20 @@ const Home = () => {
     context.setisHeaderFooterShow(true);
     setselectedCat(context.categoryData[0]?.name);
 
-    const location = localStorage.getItem("location");
+    // Always fetch: a first-time visitor has no saved location yet (App sets it
+    // later), which used to leave these rows spinning forever.
+    const loc = encodeURIComponent(location);
+    fetchDataFromApi(`/api/products/featured?location=${loc}`).then((res) => {
+      const list = Array.isArray(res) ? res : [];
+      setFeaturedProducts(list);
+      writeHomeCache(location, { featured: list });
+    });
 
-    if (location !== null && location !== "" && location !== undefined) {
-      fetchDataFromApi(`/api/products/featured?location=${location}`).then(
-        (res) => {
-          if (Array.isArray(res)) {
-            setFeaturedProducts(res);
-          }
-        }
-      );
-
-      fetchDataFromApi(
-        `/api/products?page=1&perPage=8&location=${location}`
-      ).then((res) => {
-        if (res && Array.isArray(res.products)) {
-          setProductsData(res);
-        }
-      });
-    }
+    fetchDataFromApi(`/api/products?page=1&perPage=8&location=${loc}`).then((res) => {
+      const list = res && Array.isArray(res.products) ? res.products : [];
+      setProductsData({ ...(res || {}), products: list });
+      writeHomeCache(location, { products: list });
+    });
 
     fetchDataFromApi("/api/homeBanner").then((res) => {
       if (Array.isArray(res)) {
@@ -115,36 +158,58 @@ const Home = () => {
       );
 
      
+      const cat = context.categoryData[randomIndex];
+      setRandomCatProducts({ catName: cat?.name, catId: cat?.id, products: null });
       fetchDataFromApi(
-        `/api/products/catId?catId=${
-          context.categoryData[randomIndex]?.id
-        }&location=${localStorage.getItem("location")}`
+        `/api/products/catId?catId=${cat?.id}&location=${encodeURIComponent(location)}`
       ).then((res) => {
-        if (res && Array.isArray(res.products)) {
-          setRandomCatProducts({
-            catName: context.categoryData[randomIndex]?.name,
-            catId: context.categoryData[randomIndex]?.id,
-            products: res.products,
-          });
-        }
+        setRandomCatProducts({
+          catName: cat?.name,
+          catId: cat?.id,
+          products: res && Array.isArray(res.products) ? res.products : [],
+        });
       });
     }
   }, [context.categoryData]);
 
   useEffect(() => {
-    if (selectedCat !== undefined) {
-      setIsLoading(true);
-      const location = localStorage.getItem("location");
-fetchDataFromApi(
-        `/api/products/catName?catName=${selectedCat}&location=${location}`
-      ).then((res) => {
-        if (res && Array.isArray(res.products)) {
-          setFilterData(res.products);
-        }
-        setIsLoading(false);
-      });
+    if (selectedCat === undefined) return;
+    // Tabs already visited this session switch instantly.
+    const key = `${location}|${selectedCat}`;
+    if (tabCache.has(key)) {
+      setFilterData(tabCache.get(key));
+      setIsLoading(false);
+      return;
     }
+    let live = true;
+    setIsLoading(true);
+    fetchDataFromApi(
+      `/api/products/catName?catName=${encodeURIComponent(selectedCat)}&location=${encodeURIComponent(location)}`
+    ).then((res) => {
+      const list = res && Array.isArray(res.products) ? res.products : [];
+      tabCache.set(key, list);
+      if (!live) return; // a newer tab was picked meanwhile
+      setFilterData(list);
+      setIsLoading(false);
+    });
+    return () => {
+      live = false;
+    };
   }, [selectedCat]);
+
+  const emptyRow = (what) => (
+    <NoProducts
+      compact
+      title={location !== "All" ? `No products found in ${location}` : "No products found"}
+      text={
+        location !== "All"
+          ? `We don't have ${what} for ${location} yet. Try another location, or see everything we sell.`
+          : `There are no ${what} right now. Check back soon.`
+      }
+      actionLabel={location !== "All" ? "Show all locations" : undefined}
+      onAction={showAllLocations}
+    />
+  );
 
   return (
     <>
@@ -242,16 +307,11 @@ fetchDataFromApi(
                   opacity: `${isLoading === true ? "0.5" : "1"}`,
                 }}
               >
-                {filterData?.length === 0 && (
-                  <div
-                    className="d-flex align-items-center justify-content-center"
-                    style={{ minHeight: "300px" }}
-                  >
-                    <CircularProgress />
-                  </div>
-                )}
-
-                {context.windowWidth > 992 ? (
+                {filterData === null ? (
+                  <ProductSkeletonRow />
+                ) : filterData.length === 0 ? (
+                  emptyRow(`${selectedCat || "these"} products`)
+                ) : context.windowWidth > 992 ? (
                   <Swiper
                     slidesPerView={4}
                     spaceBetween={0}
@@ -298,24 +358,20 @@ fetchDataFromApi(
                 </div>
               </div>
 
-              {productsData?.products?.length === 0 && (
-                <div
-                  className="d-flex align-items-center justify-content-center"
-                  style={{ minHeight: "300px" }}
-                >
-                  <CircularProgress />
-                </div>
-              )}
-
-              <div className="product_row productRow2 w-100 mt-4 d-flex productScroller ml-0 mr-0">
-                {productsData?.products?.length !== 0 &&
-                  productsData?.products
-                    ?.slice(0)
+              {productsData === null ? (
+                <ProductSkeletonRow />
+              ) : productsData.products.length === 0 ? (
+                emptyRow("new products")
+              ) : (
+                <div className="product_row productRow2 w-100 mt-4 d-flex productScroller ml-0 mr-0">
+                  {productsData.products
+                    .slice(0)
                     .reverse()
                     .map((item, index) => {
-                      return <ProductItem key={index} item={item} />;
+                      return <ProductItem key={item?._id || index} item={item} />;
                     })}
-              </div>
+                </div>
+              )}
 
               {bannerList?.length !== 0 && (
                 <Banners data={bannerList} col={3} />
@@ -330,13 +386,10 @@ fetchDataFromApi(
                 </div>
               </div>
 
-              {featuredProducts?.length === 0 ? (
-                <div
-                  className="d-flex align-items-center justify-content-center"
-                  style={{ minHeight: "300px" }}
-                >
-                  <CircularProgress />
-                </div>
+              {featuredProducts === null ? (
+                <ProductSkeletonRow />
+              ) : featuredProducts.length === 0 ? (
+                emptyRow("featured products")
               ) : (
                 <div className="product_row w-100 mt-2">
                   {context.windowWidth > 992 ? (
@@ -405,7 +458,7 @@ fetchDataFromApi(
       </section>
 
       <div className="container">
-        {randomCatProducts?.length !== 0 && (
+        {randomCatProducts !== null && (
           <>
             <div className="d-flex align-items-center mt-1 pr-3">
               <div className="info">
@@ -425,13 +478,10 @@ fetchDataFromApi(
               </Link>
             </div>
 
-            {randomCatProducts?.length === 0 ? (
-              <div
-                className="d-flex align-items-center justify-content-center"
-                style={{ minHeight: "300px" }}
-              >
-                <CircularProgress />
-              </div>
+            {randomCatProducts.products === null ? (
+              <ProductSkeletonRow count={5} />
+            ) : randomCatProducts.products.length === 0 ? (
+              emptyRow(`${randomCatProducts.catName || "these"} products`)
             ) : (
               <div className="product_row w-100 mt-2">
                 {context.windowWidth > 992 ? (

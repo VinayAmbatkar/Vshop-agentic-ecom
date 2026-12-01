@@ -85,7 +85,10 @@ mongoose.connect(process.env.CONNECTION_STRING)
             console.log(`server is running http://localhost:${port}`);
         })
         // Build the product embedding index in the background (first run downloads the model).
-        rag.ensureFresh({ force: true }).then(() => console.log('rag: index ready', rag.status()));
+        // Started a few seconds after boot so the first page loads aren't queued behind it.
+        setTimeout(() => {
+            rag.ensureFresh({ force: true }).then(() => console.log('rag: index ready', rag.status()));
+        }, 5000);
         // Check the chat model once so a bad key or retired model is obvious in the logs.
         agentRoutes.checkLLM();
     })

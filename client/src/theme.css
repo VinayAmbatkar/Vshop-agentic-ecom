@@ -252,3 +252,39 @@ footer .linksWrap ul li a:hover { color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   .productItem, .productItem:hover, .homeCat .swiper .item:hover { transform: none; transition: none !important; }
 }
+
+/* Announcement strip: always one line; phones get the short copy. */
+.topStripText { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topStripShort { display: none; }
+@media (max-width: 575px) {
+  .topStripLong { display: none; }
+  .topStripShort { display: inline; }
+  .headerWrapper .top-strip p { font-size: 12px; }
+  .topStripLink { font-size: 12px !important; }
+}
+
+/* Mobile bottom bar: highlight the current page. */
+.fixed-bottom-menu a.active button svg, .fixed-bottom-menu button.active svg { color: var(--lav, #5b3fa0) !important; }
+.fixed-bottom-menu a.active .title, .fixed-bottom-menu button.active .title { color: var(--lav, #5b3fa0) !important; font-weight: 700; }
+.fixed-bottom-menu { padding-bottom: max(10px, env(safe-area-inset-bottom)) !important; }
+
+/* Footer credit */
+.footerCredit {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  margin-top: 24px; padding: 16px 20px; border-radius: 20px; background: #faf8ff; border: 1px solid rgba(124, 58, 237, 0.12);
+}
+.footerMadeBy { font-size: 18px; line-height: 28px; font-weight: 600; color: #18181b; }
+.footerHeart { display: inline-block; color: #e11d48; animation: footerBeat 1.2s ease-in-out infinite; }
+@keyframes footerBeat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.3); } 30% { transform: scale(1); } 45% { transform: scale(1.18); } }
+@media (max-width: 575px) {
+  .footerCredit { flex-direction: column; align-items: flex-start; padding: 16px; margin-bottom: 8px; }
+  .footerMadeBy { font-size: 16px; line-height: 24px; }
+  .footerCredit .cr-gh { width: 100%; }
+  .footerCredit .cr-gh-inner { width: 100%; }
+  .footerCredit .cr-gh-arrow { margin-left: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .footerHeart { animation: none; } }
+footer { height: auto !important; min-height: 0; }
+@media (max-width: 991px) { footer { padding-bottom: calc(88px + env(safe-area-inset-bottom)) !important; } }
+/* Header buttons never wrap onto two lines. */
+header .part3 .btn-blue, header .part3 .tourBtn, header .part3 .ghBtn { white-space: nowrap; flex-shrink: 0; }

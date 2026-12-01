@@ -1,55 +1,43 @@
 import Button from '@mui/material/Button';
 import { IoIosSearch } from "react-icons/io";
-import { fetchDataFromApi } from '../../../utils/api';
-import { useContext, useState } from 'react';
-import { MyContext } from '../../../App';
+import { useEffect } from 'react';
+import SearchPalette from './SearchPalette';
 
-import { useNavigate } from 'react-router-dom';
-import CircularProgress from '@mui/material/CircularProgress';
+// The header search field is a trigger: clicking it (or Ctrl/⌘+K anywhere)
+// opens the search palette, which does live AI search as you type.
+// See server/routes/search.js for the search itself.
+const SearchBox = ({ open, onOpen, closeSearch }) => {
+    useEffect(() => {
+        const onKey = (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+                e.preventDefault();
+                onOpen && onOpen();
+            }
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [onOpen]);
 
-const SearchBox = (props) => {
-
-    const [searchFields, setSearchFields] = useState("");
-    const [isLoading, setIsLoading] = useState(false);
-
-    const context = useContext(MyContext);
-
-    const history = useNavigate();
-
-    // AI search: understands meaning ("warm jacket for winter") and phrases
-    // like "under 2000" or "best rated". See server/routes/search.js.
-    const searchProducts = (e) => {
-        e?.preventDefault();
-        const q = searchFields.trim();
-        if (!q || isLoading) return;
-        setIsLoading(true);
-        fetchDataFromApi(`/api/search/ai?q=${encodeURIComponent(q)}`).then((res) => {
-            setIsLoading(false);
-            context.setSearchData(
-                res && Array.isArray(res.products)
-                    ? res
-                    : { query: q, products: [], summary: "Search is unavailable right now. Please try again.", error: true }
-            );
-            props.closeSearch && props.closeSearch();
-            history("/search");
-        })
-    }
+    const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || "");
 
     return (
-        <form className='headerSearch ml-3 mr-3' onSubmit={searchProducts}>
-            <input
-                type='text'
-                placeholder='Search products, or describe what you need…'
-                value={searchFields}
-                onChange={(e) => setSearchFields(e.target.value)}
-                maxLength={300}
-            />
-            <Button type="submit" aria-label="Search">
-                {
-                    isLoading === true ? <CircularProgress /> : <IoIosSearch />
-                }
-            </Button>
-        </form>
+        <>
+            <div
+                className='headerSearch sp-trigger ml-3 mr-3'
+                role="button"
+                tabIndex={0}
+                onClick={onOpen}
+                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen && onOpen())}
+                aria-label="Open search"
+            >
+                <span className="sp-trigger-text">Search products, or describe what you need…</span>
+                <kbd className="sp-trigger-kbd">{isMac ? "⌘" : "Ctrl"} K</kbd>
+                <Button type="button" aria-label="Search" tabIndex={-1}>
+                    <IoIosSearch />
+                </Button>
+            </div>
+            <SearchPalette open={Boolean(open)} onClose={closeSearch} />
+        </>
     )
 }
 

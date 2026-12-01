@@ -20,18 +20,24 @@ const embedder = require("./embedder");
 
 const COLLECTION = "product_embeddings";
 const RESYNC_MS = 5 * 60 * 1000;
+const EMBED_BATCH = 8;
 const W_SEMANTIC = 0.75;
 const W_KEYWORD = 0.25;
 // A product with no keyword hit must be within SEM_GAP of the best semantic
 // match and at least SEM_LIFT above the catalogue median to count.
 const SEM_GAP = 0.05;
 const SEM_LIFT = 0.04;
+// With no keyword hit anywhere, meaning alone is only trusted when the best
+// match clearly stands out from the catalogue. Measured on bge-small: real
+// matches clear the median by 0.15-0.35 ("phone" 0.24, "something for my kid"
+// 0.15), while a product the shop doesn't carry ("toys") tops out near 0.11.
+const SEM_CONFIDENT = 0.14;
 
 const STOPWORDS = new Set(
   ("a an and are as at be best buy by can cheap cheapest do for from get give good great i im in is it " +
     "looking me my need of on or please product products rated show some something that the this " +
     "to top under want what which with you your below above over less more than upto rs inr price " +
-    "find search help suggest recommend items item stuff")
+    "find search help suggest recommend items item stuff there have has got any all show us")
     .split(" ")
 );
 
@@ -135,7 +141,14 @@ async function sync() {
   const stale = rows.filter((r) => !r.vec);
   if (stale.length) {
     try {
-      const vectors = await embedder.embedDocuments(stale.map((r) => r.text));
+      // Embed in small batches and yield between them: the model runs on the
+      // main thread, and one big batch would stall every other request (the
+      // home page took 25s to load while the catalogue was being embedded).
+      const vectors = [];
+      for (let i = 0; i < stale.length; i += EMBED_BATCH) {
+        vectors.push(...(await embedder.embedDocuments(stale.slice(i, i + EMBED_BATCH).map((r) => r.text))));
+        await new Promise((r) => setImmediate(r));
+      }
       stale.forEach((r, i) => (r.vec = vectors[i]));
       await col.bulkWrite(
         stale.map((r) => ({
@@ -209,6 +222,7 @@ function parseQuery(raw) {
   take(/\b(most expensive|premium|high to low)\b/i, () => (out.sort = "price_desc"));
   take(/\b(best rated|top rated|highest rated)\b/i, () => (out.sort = "rating"));
   take(/\bin stock\b/i, () => (out.inStock = true));
+  take(/\b(best deals?|deals?|offers?|discounts?|discounted|on sale|sale)\b/i, () => (out.sort = out.sort || "discount"));
 
   out.text = text.replace(/\s+/g, " ").trim();
   if (out.minPrice > out.maxPrice) [out.minPrice, out.maxPrice] = [out.maxPrice, out.minPrice];
@@ -217,13 +231,14 @@ function parseQuery(raw) {
 
 function describe(parsed, count) {
   const parts = [];
-  if (parsed.text) parts.push(`"${parsed.text}"`);
+  const words = tokenize(parsed.text).filter((w) => !STOPWORDS.has(w)).join(" ");
+  if (words) parts.push(`"${words}"`);
   if (parsed.minPrice && parsed.maxPrice) parts.push(`Rs ${parsed.minPrice}–${parsed.maxPrice}`);
   else if (parsed.maxPrice) parts.push(`under Rs ${parsed.maxPrice}`);
   else if (parsed.minPrice) parts.push(`over Rs ${parsed.minPrice}`);
   if (parsed.minRating) parts.push(`${parsed.minRating}★ and up`);
   if (parsed.inStock) parts.push("in stock");
-  const sort = { price_asc: "cheapest first", price_desc: "priciest first", rating: "best rated first" }[parsed.sort];
+  const sort = { price_asc: "cheapest first", price_desc: "priciest first", rating: "best rated first", discount: "biggest discount first" }[parsed.sort];
   return `${count} result${count === 1 ? "" : "s"} for ${parts.join(" · ") || "everything"}${sort ? `, ${sort}` : ""}`;
 }
 
@@ -242,6 +257,7 @@ function sortResults(results, sort) {
   if (sort === "price_asc") results.sort((a, b) => a.card.price - b.card.price);
   else if (sort === "price_desc") results.sort((a, b) => b.card.price - a.card.price);
   else if (sort === "rating") results.sort((a, b) => (b.card.rating || 0) - (a.card.rating || 0));
+  else if (sort === "discount") results.sort((a, b) => (b.card.discount || 0) - (a.card.discount || 0));
   return results;
 }
 
@@ -290,10 +306,15 @@ async function search(opts = {}) {
   });
 
   let cutoff = Infinity;
+  let median = -Infinity;
   if (qVec && scored.length) {
     const sems = scored.map((s) => s.sem).sort((a, b) => a - b);
-    const median = sems[Math.floor(sems.length / 2)];
-    cutoff = Math.max(sems[sems.length - 1] - SEM_GAP, median + SEM_LIFT);
+    median = sems[Math.floor(sems.length / 2)];
+    const top = sems[sems.length - 1];
+    const anyKeyword = scored.some((s) => s.kw > 0);
+    // Nothing in the shop uses the shopper's words and nothing stands out by
+    // meaning either: say so rather than list the least-bad guesses.
+    cutoff = !anyKeyword && top - median < SEM_CONFIDENT ? Infinity : Math.max(top - SEM_GAP, median + SEM_LIFT);
   }
 
   const textless = !parsed.text || !qTokens.length;
@@ -306,6 +327,9 @@ async function search(opts = {}) {
       continue;
     }
     if (kw === 0 && sem < cutoff) continue;
+    // A stray word overlap ("bottle" in an unrelated description) isn't a match
+    // when the product's meaning is below the catalogue's middle.
+    if (kw > 0 && kw < 1 && qVec && sem < median) continue;
     results.push({ card: row.card, score: qVec ? W_SEMANTIC * sem + W_KEYWORD * kw : kw });
   }
 

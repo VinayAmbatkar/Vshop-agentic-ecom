@@ -1,0 +1,92 @@
+/* ---------- Skeleton row ---------- */
+.psk-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 15px 0; }
+.psk-card {
+  border-radius: 10px; overflow: hidden; border: 1px solid rgba(0, 0, 0, 0.06); background: #fff;
+  animation: psk-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.psk-img { height: 230px; }
+.psk-body { padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+.psk-line { display: block; height: 14px; border-radius: 6px; }
+.psk-line.small { height: 12px; }
+.psk-line.price { height: 18px; margin-top: 4px; }
+.psk-stars { display: block; width: 50%; height: 12px; border-radius: 6px; }
+.psk-shine {
+  background: linear-gradient(100deg, #f1f2f5 30%, #fafbfc 50%, #f1f2f5 70%);
+  background-size: 300% 100%; animation: psk-shimmer 1.3s linear infinite;
+}
+@keyframes psk-shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+@keyframes psk-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 991px) {
+  /* Phones/tablets scroll sideways like .productScroller */
+  .psk-row { display: flex; overflow: hidden; gap: 10px; }
+  .psk-card { flex: 0 0 170px; }
+  .psk-img { height: 170px; }
+  .psk-body { padding: 10px; gap: 8px; }
+}
+
+/* ---------- Empty state ---------- */
+.np-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 32px 16px 40px; }
+.np-wrap.compact { padding: 16px 16px 24px; }
+.np-stage { position: relative; width: 180px; height: 150px; display: flex; justify-content: center; }
+.np-bot { overflow: visible; }
+
+.np-body { transform-box: fill-box; transform-origin: 50% 100%; animation: np-hop 2.8s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
+@keyframes np-hop {
+  0%, 60%, 100% { transform: translateY(0) scale(1, 1); }
+  68% { transform: translateY(0) scale(1.06, 0.94); }
+  78% { transform: translateY(-10px) scale(0.97, 1.04); }
+  88% { transform: translateY(0) scale(1.03, 0.97); }
+}
+.np-shadow { transform-box: fill-box; transform-origin: center; animation: np-shadow 2.8s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
+@keyframes np-shadow { 0%, 60%, 100% { transform: scaleX(1); } 78% { transform: scaleX(0.8); opacity: 0.6; } }
+
+/* Eyes look left, right, then blink. */
+.np-pupil { animation: np-look 4s ease-in-out infinite; }
+@keyframes np-look {
+  0%, 10% { transform: translate(0, 0); }
+  20%, 35% { transform: translate(-4px, 1px); }
+  45%, 60% { transform: translate(4px, 1px); }
+  70%, 100% { transform: translate(0, 0); }
+}
+.np-eye { transform-box: fill-box; transform-origin: center; animation: np-blink 4s ease-in-out infinite; }
+@keyframes np-blink { 0%, 64%, 70%, 100% { transform: scaleY(1); } 67% { transform: scaleY(0.1); } }
+
+/* Magnifier sweeps back and forth across the bag. */
+.np-glass { transform-box: view-box; transform-origin: 148px 136px; animation: np-sweep 4s ease-in-out infinite; }
+@keyframes np-sweep {
+  0%, 10% { transform: translate(0, 0) rotate(0deg); }
+  20%, 35% { transform: translate(-70px, -8px) rotate(-12deg); }
+  45%, 60% { transform: translate(-10px, -14px) rotate(8deg); }
+  70%, 100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+.np-q {
+  position: absolute; font-weight: 800; color: #9b72cb; opacity: 0;
+  animation: np-float 3.6s ease-in-out infinite; pointer-events: none;
+}
+.np-q.q1 { left: 6px; top: 40px; font-size: 22px; animation-delay: 0s; }
+.np-q.q2 { right: 4px; top: 10px; font-size: 28px; color: #ee8a5a; animation-delay: 1.2s; }
+.np-q.q3 { left: 30px; top: 0; font-size: 18px; color: #4285f4; animation-delay: 2.4s; }
+@keyframes np-float {
+  0% { opacity: 0; transform: translateY(12px) rotate(-10deg) scale(0.7); }
+  25% { opacity: 1; }
+  70% { opacity: 1; transform: translateY(-14px) rotate(10deg) scale(1); }
+  100% { opacity: 0; transform: translateY(-24px) rotate(14deg) scale(0.9); }
+}
+
+.np-title { margin: 12px 0 4px; font-size: 20px; line-height: 28px; font-weight: 700; color: #1f1f1f; }
+.np-text { margin: 0; max-width: 380px; font-size: 14px; line-height: 20px; color: #5f6368; text-wrap: balance; }
+.np-btn {
+  margin-top: 16px; border: 0; border-radius: 999px; padding: 10px 20px; cursor: pointer;
+  background: #1f1f1f; color: #fff; font-size: 14px; line-height: 20px; font-weight: 600;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s;
+}
+.np-btn:hover { background: #3c4043; transform: translateY(-2px); }
+.np-btn:active { transform: scale(0.97); }
+.np-btn:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .psk-shine, .psk-card, .np-body, .np-shadow, .np-pupil, .np-eye, .np-glass { animation: none; }
+  .np-q { animation: none; opacity: 0.8; }
+}

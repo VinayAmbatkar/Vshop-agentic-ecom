@@ -13,16 +13,22 @@ import ProductItem from "../../Components/ProductItem";
 
 import { useNavigate, useParams } from "react-router-dom";
 import { fetchDataFromApi } from "../../utils/api";
-import CircularProgress from "@mui/material/CircularProgress";
+import { NoProducts, ProductSkeletonRow } from "../../Components/ProductStates";
 import { FaFilter } from "react-icons/fa";
 
 import { MyContext } from "../../App";
+
+const readLocation = () => {
+  const loc = localStorage.getItem("location");
+  return loc && loc !== "null" && loc !== "undefined" ? loc : "All";
+};
 
 const Listing = () => {
   const [anchorEl, setAnchorEl] = useState(null);
   const [productView, setProductView] = useState("four");
   const [productData, setProductData] = useState([]);
-  const [isLoading, setisLoading] = useState(false);
+  const currentLocation = readLocation();
+  const [isLoading, setisLoading] = useState(true);
   const [filterId, setFilterId] = useState("");
 
   
@@ -234,8 +240,28 @@ const Listing = () => {
 
               <div className="productListing">
                 {isLoading === true ? (
-                  <div className="loading d-flex align-items-center justify-content-center">
-                    <CircularProgress color="inherit" />
+                  <div className="w-100">
+                    <ProductSkeletonRow count={productView === "four" ? 4 : 3} />
+                  </div>
+                ) : !productData?.products?.length ? (
+                  <div className="w-100">
+                    <NoProducts
+                      title={
+                        currentLocation !== "All"
+                          ? `No products found in ${currentLocation}`
+                          : "No products found"
+                      }
+                      text={
+                        currentLocation !== "All"
+                          ? `Nothing here ships to ${currentLocation} yet. Try another location, or see everything we sell.`
+                          : "Nothing matches these filters. Try a different price range or rating."
+                      }
+                      actionLabel={currentLocation !== "All" ? "Show all locations" : undefined}
+                      onAction={() => {
+                        localStorage.setItem("location", "All");
+                        window.location.reload();
+                      }}
+                    />
                   </div>
                 ) : (
                   <>
